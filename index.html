@@ -1,0 +1,1674 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小廚存檔室</title>
+<meta name="description" content="把做過的好味道，通通存起來。私人料理存檔：食譜、版本紀錄與製作日誌。">
+<meta name="theme-color" content="#0f1a28">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="小廚存檔室">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: night-kitchen scene up top, RPG dialog panels below; save-slot rows for recipes; bottom tab bar on phones, top bar on desktop. */
+:root {
+  --night: #172638;
+  --night-2: #1f3249;
+  --night-3: #0f1a28;
+  --panel: #213650;
+  --line: #0a111b;
+  --cream: #F0D9A6;
+  --cream-2: #e2c483;
+  --wood: #80634B;
+  --wood-2: #5e4836;
+  --sage: #84917A;
+  --paper: #F7EEDC;
+  --muted: #a7b4c2;
+  --dim: #6f8194;
+  --ink: #2b2018;
+  --lamp: #ffd27a;
+  --danger: #d47a64;
+  --ok: #a3b88c;
+  --px: 3px;
+  --f-pixel: "Silkscreen", "Pixelify Sans", ui-monospace, monospace;
+  --f-display: "Pixelify Sans", "Silkscreen", ui-monospace, monospace;
+  --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { background: var(--night); margin: 0; }
+body {
+  color: var(--paper);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior-y: none;
+}
+@media (min-width: 860px) { body { padding-bottom: 40px; } }
+button, input, select, textarea { font: inherit; color: inherit; }
+img { max-width: 100%; display: block; }
+.pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+
+/* ---------- pixel frames ---------- */
+.frame {
+  background: var(--panel);
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--line),
+    0 var(--px) 0 0 var(--line),
+    calc(-1 * var(--px)) 0 0 0 var(--line),
+    var(--px) 0 0 0 var(--line),
+    inset var(--px) var(--px) 0 0 rgba(255,255,255,.06),
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 rgba(0,0,0,.22);
+}
+.frame.cream { background: var(--cream); color: var(--ink); }
+.frame.deep { background: var(--night-3); }
+
+.btn {
+  --b: var(--night-2);
+  --bf: var(--paper);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 42px; padding: 6px 14px;
+  border: 0; cursor: pointer; text-decoration: none;
+  background: var(--b); color: var(--bf);
+  font-weight: 700; font-size: 14px; letter-spacing: .02em;
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--line),
+    0 var(--px) 0 0 var(--line),
+    calc(-1 * var(--px)) 0 0 0 var(--line),
+    var(--px) 0 0 0 var(--line),
+    inset 0 calc(-1 * var(--px)) 0 0 rgba(0,0,0,.28),
+    inset var(--px) var(--px) 0 0 rgba(255,255,255,.12);
+  transition: transform .05s;
+  user-select: none; -webkit-user-select: none;
+}
+.btn:active { transform: translateY(2px); box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--line),
+    0 var(--px) 0 0 var(--line),
+    calc(-1 * var(--px)) 0 0 0 var(--line),
+    var(--px) 0 0 0 var(--line),
+    inset 0 var(--px) 0 0 rgba(0,0,0,.28); }
+@media (hover: hover) { .btn:hover { filter: brightness(1.08); } }
+.btn.primary { --b: var(--cream); --bf: var(--ink); }
+.btn.wood { --b: var(--wood); --bf: var(--paper); }
+.btn.sage { --b: var(--sage); --bf: var(--night-3); }
+.btn.danger { --b: var(--danger); --bf: var(--night-3); }
+.btn.ghost { --b: transparent; box-shadow: none; color: var(--muted); }
+.btn.small { min-height: 36px; padding: 3px 10px; font-size: 13px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.pixel-label { font-family: var(--f-pixel); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+
+/* ---------- top bar / tabs ---------- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--night-3); }
+.topbar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  background: var(--night-3);
+  border-bottom: var(--px) solid var(--line);
+}
+.topbar-in {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 8px;
+  display: flex; align-items: center; gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--paper); min-width: 0; }
+.brand canvas { width: 28px; height: 28px; }
+.brand b { font-weight: 900; font-size: 16px; white-space: nowrap; }
+.brand span { font-family: var(--f-pixel); font-size: 10px; color: var(--cream); letter-spacing: .1em; white-space: nowrap; }
+.brand .stack { display: flex; flex-direction: column; line-height: 1.15; }
+.topnav { display: none; gap: 4px; margin-left: auto; }
+.topnav a, .tabbar a {
+  color: var(--muted); text-decoration: none; font-weight: 700; font-size: 14px;
+  display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+}
+.topnav a[aria-current="page"] { color: var(--ink); background: var(--cream); }
+.top-add { display: none; }
+.top-backup { margin-left: auto; }
+@media (min-width: 860px) { .topnav { display: flex; } .top-add { display: inline-flex; } .top-backup { display: none; } }
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: var(--night-3); border-top: var(--px) solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+  display: grid; grid-template-columns: repeat(5, 1fr);
+}
+.tabbar a { flex-direction: column; gap: 2px; padding: 8px 2px 6px; font-size: 11px; }
+.tabbar a .ic { width: 22px; height: 22px; }
+.tabbar a[aria-current="page"] { color: var(--cream); }
+.tabbar a.add-tab .plus { width: 36px; height: 36px; display: grid; place-items: center; background: var(--cream); color: var(--ink); font-family: var(--f-pixel); font-size: 20px; margin-top: -16px;
+  box-shadow: 0 -3px 0 0 var(--line), 0 3px 0 0 var(--line), -3px 0 0 0 var(--line), 3px 0 0 0 var(--line), inset 0 -3px 0 0 var(--cream-2); }
+.tabbar a.add-tab span:last-child { color: var(--cream); }
+@media (min-width: 860px) { .tabbar { display: none; } }
+
+/* ---------- page shell ---------- */
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+  display: flex; flex-direction: column; gap: 28px;
+}
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sec-head h2 { margin: 0; font-size: 19px; font-weight: 900; display: flex; align-items: baseline; gap: 10px; text-wrap: balance; }
+.sec-head h2 .pixel-label { color: var(--cream); font-weight: 400; }
+.muted { color: var(--muted); }
+.notice { padding: 12px 16px; font-size: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.notice.warn { background: #3a2c22; }
+.notice .grow { flex: 1; min-width: 200px; }
+
+/* ---------- hero ---------- */
+.scene-box { position: relative; overflow: hidden; background: var(--night-3); }
+.scene-box canvas { width: 100%; aspect-ratio: 2 / 1; display: block; object-fit: cover; max-width: 100%; }
+@media (max-width: 600px) { .scene-box canvas { aspect-ratio: 4 / 3; } }
+.dialog { margin: -56px 0 0; position: relative; padding: 18px 20px; display: grid; gap: 4px; }
+@media (min-width: 860px) { .dialog { margin: -84px 24px 0; padding: 22px 28px; grid-template-columns: 1fr auto; align-items: end; column-gap: 24px; } }
+.dialog .hello { font-family: var(--f-pixel); color: var(--lamp); font-size: 12px; letter-spacing: .14em; }
+.dialog h1 { margin: 0; font-size: clamp(30px, 8vw, 46px); font-weight: 900; line-height: 1.15; letter-spacing: .04em; text-shadow: 3px 3px 0 var(--line); }
+.dialog .en { font-family: var(--f-display); color: var(--cream); font-size: clamp(13px, 2.2vw, 17px); letter-spacing: .18em; }
+.dialog .tag { color: var(--muted); margin-top: 4px; }
+.dialog .tag em { font-style: normal; color: var(--paper); }
+.dialog .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+@media (min-width: 860px) { .dialog .cta { margin-top: 0; grid-row: 1 / span 4; grid-column: 2; flex-direction: column; } }
+.caret { display: inline-block; width: 10px; height: 10px; background: var(--lamp); margin-left: 6px; animation: blink 1s steps(2) infinite; vertical-align: middle; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---------- stats ---------- */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+.stat { padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.stat .n { font-family: var(--f-display); font-size: 34px; line-height: 1.1; color: var(--cream); font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 13px; color: var(--muted); }
+.stat .pixel-label { color: var(--dim); }
+.cats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+@media (max-width: 900px) { .cats { grid-template-columns: repeat(3, 1fr); } }
+.cat-tile { padding: 14px 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; border: 0; color: var(--paper); text-align: center; }
+.cat-tile img { width: 44px; height: 44px; }
+.cat-tile .name { font-weight: 700; }
+.cat-tile .count { font-family: var(--f-display); color: var(--cream); font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
+.cat-tile .bar { width: 100%; height: 6px; background: var(--night-3); display: flex; }
+.cat-tile .bar i { display: block; height: 100%; background: var(--sage); }
+.cat-tile.empty { opacity: .55; }
+
+/* ---------- save slots ---------- */
+.slots { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 760px) { .slots { grid-template-columns: 1fr 1fr; } }
+.slot { display: grid; grid-template-columns: 80px 1fr auto; gap: 12px; align-items: center; padding: 10px 6px 10px 10px; cursor: pointer; text-decoration: none; color: var(--paper); position: relative; }
+.slot:active { background: #29425f; }
+@media (hover: hover) { .slot:hover { background: #29425f; } .slot:hover .slot-name { color: var(--cream); } }
+.thumb { width: 80px; height: 80px; overflow: hidden; background: var(--night-3); position: relative; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ph { width: 100%; height: 100%; display: grid; place-items: center; }
+.ph img { width: 44%; height: auto; image-rendering: pixelated; }
+.slot-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.slot-name { font-weight: 700; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.slot-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--muted); }
+.slot-meta img { width: 16px; height: 16px; image-rendering: pixelated; }
+.slot-meta .c { display: inline-flex; gap: 5px; align-items: center; }
+.chip { font-family: var(--f-pixel); font-size: 10px; letter-spacing: .08em; padding: 1px 6px; background: var(--night-3); color: var(--cream); white-space: nowrap; }
+.chip.sage { background: var(--sage); color: var(--night-3); }
+.chip.cream { background: var(--cream); color: var(--ink); }
+.chip.warn { background: #6b4a2f; color: var(--cream); }
+.chip.sample { background: #3d3550; color: #d9cdf0; }
+.fav-btn { width: 44px; height: 44px; display: grid; place-items: center; background: transparent; border: 0; cursor: pointer; position: relative; }
+.fav-btn img { width: 22px; height: 22px; image-rendering: pixelated; }
+.fav-btn.pop img { animation: pop .45s steps(4); }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.6); } 100% { transform: scale(1); } }
+.spark { position: absolute; width: 4px; height: 4px; background: var(--lamp); left: 50%; top: 50%; pointer-events: none; animation: spark .5s steps(5) forwards; }
+@keyframes spark { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.empty-state { padding: 28px 20px; text-align: center; display: grid; gap: 10px; justify-items: center; }
+.empty-state img { width: 56px; height: 56px; image-rendering: pixelated; }
+.empty-state p { margin: 0; color: var(--muted); max-width: 42ch; }
+
+/* ---------- archive filters ---------- */
+.toolbar { display: flex; flex-direction: column; gap: 14px; }
+.search { display: flex; align-items: center; gap: 10px; padding: 4px 12px; }
+.search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; padding: 8px 0; font-size: 16px; }
+.search input::placeholder { color: var(--dim); }
+.filter-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.scroll-row { flex-wrap: nowrap; overflow-x: auto; padding: 3px 3px 6px; margin: -3px -3px 0; scrollbar-width: none; }
+.scroll-row::-webkit-scrollbar { display: none; }
+.fchip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; min-height: 36px; cursor: pointer; border: 0; background: var(--night-2); color: var(--muted); font-weight: 700; font-size: 13px;
+  box-shadow: 0 -2px 0 0 var(--line), 0 2px 0 0 var(--line), -2px 0 0 0 var(--line), 2px 0 0 0 var(--line); }
+.fchip img { width: 16px; height: 16px; image-rendering: pixelated; }
+.fchip[aria-pressed="true"] { background: var(--cream); color: var(--ink); }
+.result-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- detail ---------- */
+.back { align-self: flex-start; }
+.d-head { display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 860px) { .d-head { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } }
+.cover { aspect-ratio: 4 / 3; overflow: hidden; background: var(--night-3); max-width: 100%; }
+.cover img { width: 100%; height: 100%; object-fit: cover; }
+.cover .ph img { width: 28%; }
+.d-info { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; min-width: 0; }
+.d-info h1 { margin: 0; font-size: clamp(24px, 6vw, 32px); font-weight: 900; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.d-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 14px; color: var(--muted); }
+.d-row .c { display: inline-flex; align-items: center; gap: 6px; color: var(--paper); font-weight: 700; }
+.d-row img { width: 18px; height: 18px; image-rendering: pixelated; }
+.diff { display: inline-flex; gap: 3px; align-items: center; }
+.diff i { width: 10px; height: 10px; background: var(--night-3); display: block; box-shadow: 0 0 0 1px var(--line); }
+.diff i.on { background: var(--lamp); }
+.d-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ver-bar { display: flex; gap: 10px; align-items: center; }
+.vtab { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; min-height: 42px; cursor: pointer; border: 0; background: var(--night-2); color: var(--muted);
+  box-shadow: 0 -3px 0 0 var(--line), 0 3px 0 0 var(--line), -3px 0 0 0 var(--line), 3px 0 0 0 var(--line); }
+.vtab b { font-family: var(--f-display); font-size: 16px; color: var(--paper); }
+.vtab small { font-size: 12px; max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtab[aria-selected="true"] { background: var(--cream); color: var(--ink); }
+.vtab[aria-selected="true"] b { color: var(--ink); }
+.vtab .rec { width: 14px; height: 14px; image-rendering: pixelated; }
+.ver-panel { padding: 20px 18px; display: flex; flex-direction: column; gap: 22px; }
+.ver-top { display: flex; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; align-items: flex-start; }
+.ver-title { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ver-title h2 { margin: 0; font-size: 20px; font-weight: 900; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; overflow-wrap: anywhere; }
+.ver-title h2 .vn { font-family: var(--f-display); color: var(--cream); }
+.ver-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.recipe-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+@media (min-width: 860px) { .recipe-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.block-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.block-title h3 { margin: 0; font-size: 16px; font-weight: 900; display: flex; align-items: baseline; gap: 8px; }
+.block-title h3 .pixel-label { color: var(--cream); font-weight: 400; }
+.scale { display: inline-flex; gap: 4px; }
+.scale button { border: 0; cursor: pointer; padding: 2px 10px; min-height: 34px; background: var(--night-3); color: var(--muted); font-family: var(--f-display); font-size: 14px; }
+.scale button[aria-pressed="true"] { background: var(--sage); color: var(--night-3); }
+.ing-list { list-style: none; margin: 0; padding: 0; background: var(--night-3); }
+.ing-list li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 11px 12px; cursor: pointer; border-bottom: 2px dashed #22354b; user-select: none; -webkit-user-select: none; }
+.ing-list li:last-child { border-bottom: 0; }
+.ing-list .box { width: 16px; height: 16px; background: var(--night-2); box-shadow: 0 0 0 2px var(--dim); display: grid; place-items: center; }
+.ing-list li.done .box { background: var(--sage); box-shadow: 0 0 0 2px var(--sage); }
+.ing-list li.done .box::after { content: ""; width: 6px; height: 6px; background: var(--night-3); }
+.ing-list li.done .iname, .ing-list li.done .iamt { color: var(--dim); text-decoration: line-through; }
+.iname { overflow-wrap: anywhere; }
+.iamt { font-family: var(--f-display); font-size: 17px; color: var(--cream); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.iamt small { font-family: var(--f-body); font-size: 13px; color: var(--muted); margin-left: 3px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+.steps li::before { counter-increment: s; content: counter(s); font-family: var(--f-display); font-size: 16px; display: grid; place-items: center; width: 30px; height: 30px; background: var(--wood); color: var(--paper);
+  box-shadow: 0 -2px 0 0 var(--line), 0 2px 0 0 var(--line), -2px 0 0 0 var(--line), 2px 0 0 0 var(--line); }
+.steps li p { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 62ch; }
+.note-box { padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-box .pixel-label { display: block; margin-bottom: 4px; color: var(--wood); }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.photos button { padding: 0; border: 0; cursor: zoom-in; aspect-ratio: 1; overflow: hidden; background: var(--night-3); max-width: 100%; }
+.photos img { width: 100%; height: 100%; object-fit: cover; }
+.logs { display: flex; flex-direction: column; gap: 14px; }
+.log { padding: 14px 14px; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+.log-date { font-family: var(--f-display); color: var(--cream); font-size: 15px; line-height: 1.2; text-align: center; min-width: 50px; }
+.log-date small { display: block; font-size: 11px; color: var(--dim); font-family: var(--f-pixel); }
+.log-body { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.log-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.log-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.log .photos { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.res-ok { background: var(--ok); color: var(--night-3); }
+.res-mid { background: var(--cream); color: var(--ink); }
+.res-bad { background: var(--danger); color: var(--night-3); }
+.stars { display: inline-flex; gap: 2px; }
+.stars img { width: 14px; height: 14px; image-rendering: pixelated; }
+
+/* ---------- collection ---------- */
+.dex-sec { display: flex; flex-direction: column; gap: 14px; }
+.dex-head { display: flex; align-items: center; gap: 12px; }
+.dex-head img { width: 32px; height: 32px; image-rendering: pixelated; }
+.dex-head h2 { margin: 0; font-size: 18px; font-weight: 900; }
+.dex-head .count { font-family: var(--f-display); color: var(--cream); }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+@media (max-width: 420px) { .dex-grid { grid-template-columns: 1fr 1fr; } }
+.dex-card { display: flex; flex-direction: column; text-decoration: none; color: var(--paper); cursor: pointer; min-width: 0; }
+.dex-card .img { aspect-ratio: 1; overflow: hidden; background: var(--night-3); max-width: 100%; }
+.dex-card .img img { width: 100%; height: 100%; object-fit: cover; }
+.dex-card .cap { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.dex-card .cap b { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.dex-card .cap span { font-family: var(--f-pixel); font-size: 10px; color: var(--dim); letter-spacing: .08em; }
+.dex-empty { padding: 18px; color: var(--dim); font-size: 14px; }
+
+/* ---------- backup ---------- */
+.bk-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 860px) { .bk-grid { grid-template-columns: 1fr 1fr; } }
+.bk { padding: 20px 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.bk h3 { margin: 0; font-size: 17px; font-weight: 900; }
+.bk p { margin: 0; color: var(--muted); max-width: 60ch; }
+.bk ol { margin: 0; padding-left: 1.3em; color: var(--muted); display: grid; gap: 4px; }
+.bk ol b { color: var(--paper); }
+.meter { width: 100%; height: 12px; background: var(--night-3); display: flex; }
+.meter i { display: block; height: 100%; background: var(--sage); }
+.btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* ---------- modal / editor ---------- */
+.modal-bg { position: fixed; inset: 0; z-index: 50; background: rgba(6, 10, 16, .78); display: flex; align-items: flex-end; justify-content: center; }
+@media (min-width: 760px) { .modal-bg { align-items: center; padding: 24px; } }
+.modal { width: 100%; max-width: 760px; height: 100%; max-height: 100%; display: flex; flex-direction: column; background: var(--night-2);
+  box-shadow: 0 -3px 0 0 var(--line), 0 3px 0 0 var(--line), -3px 0 0 0 var(--line), 3px 0 0 0 var(--line); }
+.modal.narrow { max-width: 460px; height: auto; }
+@media (min-width: 760px) { .modal { height: auto; } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 18px; padding-top: calc(12px + env(safe-area-inset-top, 0px)); background: var(--night-3); }
+.modal.narrow .modal-head, .modal-bg .modal.narrow .modal-head { padding-top: 12px; }
+@media (min-width: 760px) { .modal-head { padding-top: 12px; } }
+.modal-head h2 { margin: 0; font-size: 17px; font-weight: 900; display: flex; flex-direction: column; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.modal-head h2 .pixel-label { color: var(--lamp); font-weight: 400; }
+.modal-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 16px; display: flex; flex-direction: column; gap: 22px; overscroll-behavior: contain; }
+.modal-foot { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--night-3); }
+.modal-foot .spacer { flex: 1; }
+.fieldset { display: flex; flex-direction: column; gap: 14px; }
+.fieldset > .legend { font-family: var(--f-pixel); font-size: 11px; letter-spacing: .14em; color: var(--cream); border-bottom: 2px dashed #3a5170; padding-bottom: 6px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > .lbl { font-size: 13px; font-weight: 700; color: var(--muted); }
+.field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.inp { width: 100%; min-width: 0; background: var(--night-3); border: 0; border-radius: 0; -webkit-appearance: none; appearance: none; padding: 10px 12px; font-size: 16px; color: var(--paper); box-shadow: inset 0 0 0 2px #31475f; }
+select.inp { background-image: linear-gradient(45deg, transparent 50%, var(--cream) 50%), linear-gradient(135deg, var(--cream) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
+input[type="date"].inp { min-height: 44px; }
+.inp:focus { outline: none; box-shadow: inset 0 0 0 2px var(--cream); }
+textarea.inp { min-height: 80px; resize: vertical; line-height: 1.55; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.ing-edit { display: flex; flex-direction: column; gap: 10px; }
+.ing-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px 66px auto; gap: 6px; align-items: center; }
+.ing-row .inp { padding: 10px 8px; }
+.row-acts { display: flex; gap: 0; }
+.icon-btn { width: 34px; height: 42px; border: 0; background: transparent; color: var(--dim); cursor: pointer; font-family: var(--f-pixel); font-size: 14px; display: grid; place-items: center; }
+.icon-btn:active { color: var(--paper); background: var(--night-3); }
+.step-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; align-items: start; }
+.step-row .num { font-family: var(--f-display); color: var(--cream); padding-top: 9px; text-align: center; }
+.step-row .row-acts { flex-direction: column; }
+.photo-edit { display: flex; flex-wrap: wrap; gap: 10px; }
+.pe { width: 84px; height: 84px; position: relative; background: var(--night-3); }
+.pe img { width: 100%; height: 100%; object-fit: cover; }
+.pe button { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; border: 0; background: var(--night-3); color: var(--paper); cursor: pointer; font-family: var(--f-pixel); font-size: 12px; }
+.pe.loading { display: grid; place-items: center; font-family: var(--f-pixel); font-size: 10px; color: var(--cream); }
+.pe-add { width: 84px; height: 84px; border: 0; background: var(--night-3); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: inset 0 0 0 2px #31475f; font-size: 12px; }
+.pe-add b { font-family: var(--f-pixel); font-size: 22px; color: var(--cream); line-height: 1; }
+.hint { font-size: 13px; color: var(--dim); margin: 0; }
+.err { color: var(--danger); font-size: 13px; margin: 0; }
+.toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; font-weight: 700; min-height: 40px; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--cream); }
+
+/* ---------- overlays ---------- */
+.save-ov { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; pointer-events: none; background: rgba(6,10,16,.55); }
+.save-card { padding: 22px 30px; text-align: center; display: grid; gap: 6px; min-width: min(320px, 86vw); max-width: 92vw; animation: drop .32s steps(4); }
+.save-card .big { font-family: var(--f-display); font-size: clamp(26px, 8vw, 40px); color: var(--ink); letter-spacing: .06em; }
+.save-card .sub { color: var(--wood-2); font-weight: 700; overflow-wrap: anywhere; }
+.save-card .bar { height: 10px; background: var(--wood-2); display: flex; margin-top: 6px; }
+.save-card .bar i { display: block; height: 100%; background: var(--sage); width: 0; animation: fill .7s steps(10) forwards; }
+@keyframes drop { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fill { to { width: 100%; } }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 90; padding: 10px 16px; width: max-content; max-width: min(520px, 92vw); font-weight: 700; }
+@media (min-width: 860px) { .toast { bottom: 32px; } }
+.lightbox { position: fixed; inset: 0; z-index: 85; background: rgba(4,7,12,.94); display: grid; place-items: center; padding: 24px; padding-top: calc(24px + env(safe-area-inset-top, 0px)); cursor: zoom-out; }
+.lightbox img { max-height: 86vh; max-width: 100%; object-fit: contain; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition: none !important; }
+  .save-card .bar i { width: 100%; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#home" aria-label="小廚存檔室 首頁">
+      <canvas id="brandIcon" class="pixelated" width="14" height="14"></canvas>
+      <span class="stack"><b>小廚存檔室</b><span>TINY KITCHEN ARCHIVE</span></span>
+    </a>
+    <nav class="topnav" id="topnav" aria-label="主要導覽"></nav>
+    <a class="btn ghost small top-backup" href="#backup" aria-label="備份">備份</a>
+    <button class="btn primary small top-add" id="topAdd" type="button">＋ 新增料理</button>
+  </div>
+</header>
+<main id="view"></main>
+<nav class="tabbar" id="tabbar" aria-label="主要導覽"></nav>
+
+<script>
+(() => {
+"use strict";
+
+/* ============================================================
+   Data model — IndexedDB on this device ("tiny-kitchen-archive")
+   recipes  : id, name, category, coverId, favorite, difficulty, notes,
+              recommendedVersionId, createdAt, updatedAt, sample?
+   versions : id, recipeId, n (1,2,3…), title, date, ingredients[{name,amount,unit}],
+              steps[string], notes, photos[photoId], createdAt, updatedAt
+   logs     : id, recipeId, versionId, versionN (snapshot), date, result,
+              rating, note, photos[photoId], createdAt, updatedAt
+   photos   : id, blob, createdAt          (JPEG, resized on the phone)
+   meta     : id ("seeded" | "lastBackupAt" | "lastChangeAt"), value
+   Logs and versions are separate records, so editing a recipe never
+   touches a past cooking log.
+   ============================================================ */
+
+const CATS = [
+  { key: "dessert", zh: "甜點", en: "DESSERT", color: "#9c6f76" },
+  { key: "drink",   zh: "飲品", en: "DRINK",   color: "#5f8594" },
+  { key: "main",    zh: "主食", en: "MAIN",    color: "#8a7a52" },
+  { key: "savory",  zh: "鹹食", en: "SAVORY",  color: "#8a5f46" },
+  { key: "bake",    zh: "烘焙", en: "BAKE",    color: "#93744a" },
+  { key: "other",   zh: "其他", en: "OTHER",   color: "#5e6b58" },
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.key, c]));
+const UNITS = ["g", "kg", "ml", "L", "顆", "個", "片", "根", "瓣", "大匙", "小匙", "匙", "杯", "撮", "份", "適量"];
+const RESULTS = { ok: { zh: "成功", cls: "res-ok" }, mid: { zh: "普通", cls: "res-mid" }, bad: { zh: "需改善", cls: "res-bad" } };
+const BACKUP_NUDGE_DAYS = 14;
+
+/* ---------------- pixel sprites ---------------- */
+const PAL = {
+  k: "#0a111b", w: "#F7EEDC", c: "#F0D9A6", C: "#e2c483", y: "#ffd27a", Y: "#d9a54e", o: "#c98a3f",
+  r: "#c8564b", p: "#e4a6a6", P: "#c77f86", b: "#80634B", B: "#5e4836", g: "#84917A", G: "#5f6b56",
+  s: "#a7b4c2", t: "#7fb0bf", T: "#4d7d8c", n: "#172638", m: "#3a5170", a: "#d47a64",
+};
+const SPR = {
+  dessert: ["............", ".....rr.....", ".....rr.....", "...wwwwwww..", "..wwwwwwwww.", "..ppppppppp.", "..CCCCCCCCC.", "..PPPPPPPPP.", "..CCCCCCCCC.", "..BBBBBBBBB.", "............", "............"],
+  drink:   ["........w...", ".......w....", "......w.....", "..ssssssss..", "..s.tttt.s..", "..stttttts..", "...sTTTTs...", "...sTTTTs...", "...sTTTTs...", "....ssss....", "............", "............"],
+  main:    ["............", "....wwww....", "..wwwwwwww..", ".wwwwwwwwww.", ".bbbbbbbbbb.", ".BbbbbbbbbB.", "..BbbbbbbB..", "...BBBBBB...", "....BBBB....", "............", "............", "............"],
+  savory:  ["...s...s....", "....s...s...", "...s...s....", "..gggggggg..", ".gggggggggg.", "kGGGGGGGGGGk", ".GGGGGGGGGG.", ".GGGGGGGGGG.", "..GGGGGGGG..", "............", "............", "............"],
+  bake:    ["............", "...YYYYYY...", "..YyyyyyyY..", ".YyyyyyyyyY.", ".YyoyyoyyyY.", ".YyyyyyyyyY.", ".YyyyyyyyyY.", ".YYYYYYYYYY.", "............", "............", "............", "............"],
+  other:   [".....y......", ".....y......", "....yyy.....", "yyyyywyyyyy.", "....yyy.....", ".....y......", ".....y......", "..........c.", ".........ccc", "..........c.", "............", "............"],
+  star:    [".....y.....", ".....y.....", "....yyy....", "yyyyyyyyyyy", ".yyyyyyyyy.", "..yyyyyyy..", "..yyyyyyy..", ".yyyy.yyyy.", ".yy.....yy.", "..........."],
+  starEmpty: [".....m.....", ".....m.....", "....m.m....", "mmmmm.mmmmm", ".m.......m.", "..m.....m..", "..m.....m..", ".m..m.m..m.", ".mm.....mm.", "..........."],
+  flag:    [".kk......", ".kccccc..", ".kcccccc.", ".kccccc..", ".k.......", ".k.......", ".k.......", ".k......."],
+  home:    [".....bb.....", "....bbbb....", "...bbbbbb...", "..bbbbbbbb..", ".bbbbbbbbbb.", "..cccccccc..", "..cbbcccyc..", "..cbbccccc..", "..cbbccccc..", "..cbbccccc..", "............", "............"],
+  book:    ["............", ".bbbbbbbbb..", ".bwwwwwwwbk.", ".bwccccwwbk.", ".bwwwwwwwbk.", ".bwccccwwbk.", ".bwwwwwwwbk.", ".bwwwwwwwbk.", ".bbbbbbbbbk.", "..kkkkkkkkk.", "............", "............"],
+  grid:    ["............", ".ccc.ccc.ccc", ".ccc.ccc.ccc", ".ccc.ccc.ccc", "............", ".ccc.ccc.ccc", ".ccc.ccc.ccc", ".ccc.ccc.ccc", "............", ".ccc.ccc.ccc", ".ccc.ccc.ccc", ".ccc.ccc.ccc"],
+  disk:    ["kkkkkkkkkk..", "kssssssssk..", "kswwwwwwsk..", "kswwwwwwsk..", "kssssssssk..", "ksmmmmmmsk..", "ksmmmmcmsk..", "ksmmmmcmsk..", "kkkkkkkkkk..", "............", "............", "............"],
+  pot:     ["....kkkk....", "..kkccccc...", "............", "kbbbbbbbbbbk", ".bbbbbbbbbb.", ".bBBBBBBBBb.", ".bBBBBBBBBb.", "..bbbbbbbb..", "............", "............", "............", "............"],
+};
+const spriteCache = {};
+function sprite(name, tint) {
+  const key = name + (tint || "");
+  if (spriteCache[key]) return spriteCache[key];
+  const rows = SPR[name];
+  const w = Math.max(...rows.map(r => r.length)), hgt = rows.length;
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = hgt;
+  const g = cv.getContext("2d");
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === ".") return;
+    g.fillStyle = tint || PAL[ch] || "#fff"; g.fillRect(x, y, 1, 1);
+  }));
+  return (spriteCache[key] = cv.toDataURL());
+}
+function pimg(name, cls, alt, tint) {
+  return h("img", { src: sprite(name, tint), alt: alt || "", class: "pixelated " + (cls || ""), width: 12, height: 12 });
+}
+
+/* ---------------- DOM helper (text always set as text) ---------------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  let val;
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k === "value") val = v;
+    else if (k === "checked") el.checked = !!v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  if (val !== undefined) el.value = val;
+  return el;
+}
+const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const fmtDate = (s) => (s || "").slice(0, 10).replace(/-/g, ".");
+const daysSince = (iso) => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : Infinity;
+
+/* ---------------- IndexedDB ---------------- */
+const STORES = ["recipes", "versions", "logs", "photos", "meta"];
+let idb = null;
+function openDB() {
+  return new Promise((res, rej) => {
+    if (!("indexedDB" in window)) return rej(new Error("no-idb"));
+    const r = indexedDB.open("tiny-kitchen-archive", 1);
+    r.onupgradeneeded = () => { const d = r.result; STORES.forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: "id" }); }); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.onblocked = () => rej(new Error("blocked"));
+  });
+}
+function req(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = idb.transaction(store, mode);
+    const out = fn(t.objectStore(store));
+    t.oncomplete = () => res(out && "result" in out ? out.result : undefined);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error || new Error("abort"));
+  });
+}
+const idbAll = (s) => req(s, "readonly", st => st.getAll());
+const idbGet = (s, id) => req(s, "readonly", st => st.get(id));
+const idbPut = (s, rec) => req(s, "readwrite", st => st.put(rec));
+const idbDel = (s, id) => req(s, "readwrite", st => st.delete(id));
+
+/* ---------------- state ---------------- */
+const S = {
+  recipes: new Map(), versions: new Map(), logs: new Map(), meta: {},
+  status: "loading", // loading | ok | error
+  q: "", cat: "all", favOnly: false, sort: "updated",
+  selVer: {}, scale: {}, checked: new Set(),
+  persisted: null,
+};
+const versionsOf = (rid) => [...S.versions.values()].filter(v => v.recipeId === rid).sort((a, b) => (a.n || 0) - (b.n || 0));
+const logsOf = (rid) => [...S.logs.values()].filter(l => l.recipeId === rid).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+function recommended(r) { const vs = versionsOf(r.id); return vs.find(v => v.id === r.recommendedVersionId) || vs[vs.length - 1] || null; }
+const allRecipes = () => [...S.recipes.values()];
+
+async function setMeta(id, value) { S.meta[id] = value; try { await idbPut("meta", { id, value }); } catch (e) {} }
+async function put(col, id, data) {
+  const rec = Object.assign({}, data, { id });
+  await idbPut(col, rec);
+  S[col].set(id, rec);
+  setMeta("lastChangeAt", new Date().toISOString());
+  scheduleRender();
+}
+async function patch(col, id, data) {
+  const cur = S[col].get(id) || (await idbGet(col, id));
+  if (!cur) throw new Error("missing");
+  return put(col, id, Object.assign({}, cur, data));
+}
+async function remove(col, id) {
+  await idbDel(col, id);
+  S[col].delete(id);
+  setMeta("lastChangeAt", new Date().toISOString());
+  scheduleRender();
+}
+function dbErr(e) {
+  const name = e && (e.name || e.message);
+  if (name === "QuotaExceededError") return "手機的儲存空間不足，請刪除一些照片或清出空間後再試。";
+  return "存檔失敗了，請再試一次。如果一直失敗，先到「備份」匯出資料。";
+}
+
+/* ---------------- photos (blobs in IndexedDB) ---------------- */
+const photoURLs = new Map();
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+const loading = new Set();
+function photoSrc(id) {
+  if (photoURLs.has(id)) return photoURLs.get(id);
+  if (!loading.has(id) && idb) {
+    loading.add(id);
+    idbGet("photos", id).then(p => {
+      loading.delete(id);
+      if (!p || !p.blob) return;
+      const u = URL.createObjectURL(p.blob);
+      photoURLs.set(id, u);
+      document.querySelectorAll("img[data-pid]").forEach(img => { if (img.dataset.pid === id) img.src = u; });
+    }).catch(() => loading.delete(id));
+  }
+  return BLANK;
+}
+const photoImg = (id, alt) => h("img", { src: photoSrc(id), "data-pid": id, alt: alt || "", decoding: "async" });
+async function compressImage(file, max = 1600) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    return await new Promise(res => cv.toBlob(b => res(b), "image/jpeg", 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function savePhotoBlob(blob, id) {
+  id = id || uid("p");
+  await idbPut("photos", { id, blob, createdAt: new Date().toISOString() });
+  if (photoURLs.has(id)) URL.revokeObjectURL(photoURLs.get(id));
+  photoURLs.set(id, URL.createObjectURL(blob));
+  return id;
+}
+async function uploadPhoto(file) {
+  const blob = await compressImage(file);
+  if (!blob) throw new Error("decode");
+  return savePhotoBlob(blob);
+}
+async function dropPhotos(ids) {
+  for (const id of ids) {
+    if (!id) continue;
+    try { await idbDel("photos", id); } catch (e) {}
+    if (photoURLs.has(id)) { URL.revokeObjectURL(photoURLs.get(id)); photoURLs.delete(id); }
+  }
+}
+
+/* ---------------- boot ---------------- */
+async function boot() {
+  route(); render();
+  try {
+    idb = await openDB();
+    const [rs, vs, ls, meta] = await Promise.all(["recipes", "versions", "logs", "meta"].map(idbAll));
+    rs.forEach(x => S.recipes.set(x.id, x)); vs.forEach(x => S.versions.set(x.id, x)); ls.forEach(x => S.logs.set(x.id, x));
+    meta.forEach(m => { S.meta[m.id] = m.value; });
+    if (!S.meta.seeded && !rs.length) await seedSamples();
+    S.status = "ok";
+  } catch (e) {
+    S.status = "error";
+  }
+  render();
+  if (navigator.storage && navigator.storage.persist) {
+    try { S.persisted = await navigator.storage.persisted(); if (!S.persisted) S.persisted = await navigator.storage.persist(); } catch (e) {}
+  }
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+}
+
+/* ---------------- routing & render ---------------- */
+let routeName = "home", routeArg = null;
+function route() {
+  const raw = (location.hash || "").replace(/^#/, "");
+  const m = raw.match(/^recipe-([A-Za-z0-9_-]+)$/);
+  if (m) { routeName = "recipe"; routeArg = m[1]; }
+  else if (["home", "archive", "favorites", "collection", "backup"].includes(raw)) { routeName = raw; routeArg = null; }
+  else { routeName = "home"; routeArg = null; }
+}
+window.addEventListener("hashchange", () => { closeModal(true); route(); render(); window.scrollTo(0, 0); });
+function go(hash) { if (location.hash === "#" + hash) { route(); render(); } else location.hash = hash; }
+
+let rq = 0;
+function scheduleRender() { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; render(); }); }
+const $view = document.getElementById("view");
+function render() {
+  const ae = document.activeElement;
+  const keep = ae && ae.id && $view.contains(ae) ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null;
+  renderNav();
+  const page = ({ home: pHome, archive: pArchive, favorites: pArchive, collection: pCollection, backup: pBackup, recipe: pRecipe })[routeName] || pHome;
+  $view.replaceChildren(page());
+  if (keep) {
+    const el = document.getElementById(keep.id);
+    if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} }
+  }
+  startScene();
+}
+const NAV = [
+  { h: "home", zh: "首頁", ic: "home" },
+  { h: "archive", zh: "存檔", ic: "book" },
+  { h: "add", zh: "新增", ic: null },
+  { h: "favorites", zh: "收藏", ic: "star" },
+  { h: "collection", zh: "圖鑑", ic: "grid" },
+];
+function renderNav() {
+  const cur = routeName === "recipe" ? "archive" : routeName;
+  document.getElementById("topnav").replaceChildren(...NAV.filter(n => n.h !== "add").concat([{ h: "backup", zh: "備份" }]).map(n =>
+    h("a", { href: "#" + n.h, "aria-current": cur === n.h ? "page" : null }, n.zh)));
+  document.getElementById("tabbar").replaceChildren(...NAV.map(n => n.h === "add"
+    ? h("a", { href: "#", class: "add-tab", onclick: (e) => { e.preventDefault(); openNewRecipe(); } },
+        h("span", { class: "plus", "aria-hidden": "true" }, "+"), h("span", null, "新增"))
+    : h("a", { href: "#" + n.h, "aria-current": cur === n.h ? "page" : null },
+        pimg(n.ic, "ic", "", cur === n.h ? null : "#6f8194"), h("span", null, n.zh))));
+}
+document.getElementById("topAdd").addEventListener("click", () => openNewRecipe());
+
+/* ---------------- shared bits ---------------- */
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+function statusNotice() {
+  if (S.status === "error") return h("div", { class: "frame notice warn" },
+    h("span", { class: "chip warn" }, "ERROR"),
+    h("span", { class: "grow" }, "無法開啟手機上的存檔空間。如果你正在用無痕模式，請改用一般模式開啟。"));
+  return null;
+}
+function installNotice() {
+  if (isStandalone() || lsGet("tka-install-hidden")) return null;
+  const how = isIOS() ? "在 Safari 點下方的「分享」按鈕，選「加入主畫面」。" : "在瀏覽器選單選「安裝應用程式」或「加到主畫面」。";
+  return h("div", { class: "frame notice" },
+    h("span", { class: "chip cream" }, "TIP"),
+    h("span", { class: "grow" }, "把小廚存檔室加到主畫面，就能像 App 一樣全螢幕使用、離線也能開，存檔也比較不會被系統清掉。" + how),
+    h("button", { class: "btn small ghost", type: "button", onclick: () => { lsSet("tka-install-hidden", "1"); render(); } }, "知道了"));
+}
+function backupNotice() {
+  if (!S.recipes.size || allRecipes().every(r => r.sample)) return null;
+  const last = S.meta.lastBackupAt;
+  const changed = S.meta.lastChangeAt && (!last || S.meta.lastChangeAt > last);
+  if (!changed || daysSince(last) < BACKUP_NUDGE_DAYS) return null;
+  return h("div", { class: "frame notice warn" },
+    h("span", { class: "chip warn" }, "BACKUP"),
+    h("span", { class: "grow" }, last ? "距離上次備份已經 " + daysSince(last) + " 天，期間有新的存檔。" : "你還沒有備份過。存檔只放在這支手機裡，建議匯出一份放到雲端硬碟。"),
+    h("a", { class: "btn small primary", href: "#backup" }, "去備份"));
+}
+function coverEl(r) {
+  const c = CAT[r.category] || CAT.other;
+  if (r.coverId) return photoImg(r.coverId, r.name);
+  const v = recommended(r);
+  const p = v && v.photos && v.photos[0];
+  if (p) return photoImg(p, r.name);
+  return h("div", { class: "ph", style: "background:" + c.color }, pimg(c.key, "", ""));
+}
+function favButton(r) {
+  const btn = h("button", { class: "fav-btn", type: "button", "aria-pressed": r.favorite ? "true" : "false",
+    "aria-label": r.favorite ? "取消收藏" : "加入收藏",
+    onclick: async (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const on = !r.favorite;
+      if (on) burst(btn);
+      try { await patch("recipes", r.id, { favorite: on }); toast(on ? "已加入收藏 ★" : "已取消收藏"); }
+      catch (err) { toast(dbErr(err)); }
+    } }, pimg(r.favorite ? "star" : "starEmpty", "", ""));
+  return btn;
+}
+function burst(el) {
+  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI * 2 * i) / 8, d = 22;
+    const s = h("i", { class: "spark", style: `--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px` });
+    el.append(s); setTimeout(() => s.remove(), 600);
+  }
+}
+function slot(r) {
+  const c = CAT[r.category] || CAT.other;
+  const vs = versionsOf(r.id), rec = recommended(r), lg = logsOf(r.id);
+  return h("a", { class: "slot frame", href: "#recipe-" + r.id },
+    h("div", { class: "thumb" }, coverEl(r)),
+    h("div", { class: "slot-body" },
+      h("div", { class: "slot-name" }, r.name || "（未命名）"),
+      h("div", { class: "slot-meta" },
+        h("span", { class: "c" }, pimg(c.key, "", ""), c.zh),
+        rec ? h("span", { class: "chip" + (vs.length > 1 ? " cream" : "") }, "V" + rec.n + (vs.length > 1 ? " / " + vs.length : "")) : null,
+        r.sample ? h("span", { class: "chip sample" }, "範例") : null),
+      h("div", { class: "slot-meta" },
+        lg.length ? h("span", null, "做過 " + lg.length + " 次 · 最近 " + fmtDate(lg[0].date)) : h("span", null, "存檔於 " + fmtDate(r.createdAt)))),
+    favButton(r));
+}
+function emptyState(icon, text, action) {
+  return h("div", { class: "frame deep empty-state" }, pimg(icon, "", ""), h("p", null, text), action || null);
+}
+
+/* ---------------- HOME ---------------- */
+function pHome() {
+  const rs = allRecipes();
+  const recent = rs.slice().sort((a, b) => (b.updatedAt || b.createdAt || "").localeCompare(a.updatedAt || a.createdAt || "")).slice(0, 6);
+  const total = rs.length;
+  const hasSample = rs.some(r => r.sample);
+  const counts = Object.fromEntries(CATS.map(c => [c.key, rs.filter(r => (r.category || "other") === c.key).length]));
+  const maxC = Math.max(1, ...Object.values(counts));
+  const scene = h("canvas", { id: "scene", class: "pixelated", width: 240, height: 120, "aria-hidden": "true" });
+  return h("div", null,
+    h("section", null,
+      h("div", { class: "scene-box" }, scene),
+      h("div", { class: "wrap", style: "padding-block:0" },
+        h("div", { class: "dialog frame" },
+          h("div", { class: "hello" }, total ? "WELCOME BACK, CHEF!" : "NEW SAVE DATA!", h("span", { class: "caret", "aria-hidden": "true" })),
+          h("h1", null, "小廚存檔室"),
+          h("div", { class: "en" }, "TINY KITCHEN ARCHIVE"),
+          h("div", { class: "tag" }, h("em", null, "把做過的好味道，通通存起來。"), " SAVE YOUR LITTLE CREATIONS."),
+          h("div", { class: "cta" },
+            h("button", { class: "btn primary", type: "button", onclick: () => openNewRecipe() }, "＋ 新增料理存檔"),
+            h("a", { class: "btn", href: "#archive" }, "讀取存檔 ▸"))))),
+    h("div", { class: "wrap" },
+      statusNotice(), installNotice(), backupNotice(),
+      hasSample ? h("div", { class: "frame notice" },
+        h("span", { class: "chip sample" }, "範例"),
+        h("span", { class: "grow" }, "標示「範例」的是示範存檔，讓你先看看版本與日誌怎麼運作。開始存自己的料理後，可以一鍵清除。"),
+        h("button", { class: "btn small", type: "button", onclick: confirmClearSamples }, "清除範例")) : null,
+      h("section", { class: "stats", "aria-label": "存檔統計" },
+        stat("SAVES", total, "道料理存檔"),
+        stat("VERSIONS", S.versions.size, "個食譜版本"),
+        stat("COOKED", S.logs.size, "次製作紀錄"),
+        stat("FAVORITES", rs.filter(r => r.favorite).length, "道收藏料理")),
+      h("section", null,
+        h("div", { class: "sec-head", style: "margin-bottom:14px" },
+          h("h2", null, "料理分類", h("span", { class: "pixel-label" }, "CATEGORY")),
+          h("a", { class: "btn ghost small", href: "#collection" }, "料理圖鑑 ▸")),
+        h("div", { class: "cats" }, CATS.map(c =>
+          h("button", { class: "cat-tile frame" + (counts[c.key] ? "" : " empty"), type: "button",
+            onclick: () => { S.cat = c.key; S.favOnly = false; S.q = ""; go("archive"); } },
+            pimg(c.key, "", ""), h("span", { class: "name" }, c.zh), h("span", { class: "count" }, counts[c.key]),
+            h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(counts[c.key] / maxC * 100) + "%" })))))),
+      h("section", null,
+        h("div", { class: "sec-head", style: "margin-bottom:14px" },
+          h("h2", null, "最近的存檔", h("span", { class: "pixel-label" }, "RECENT")),
+          total ? h("a", { class: "btn ghost small", href: "#archive" }, "全部 " + total + " 筆 ▸") : null),
+        S.status === "loading" ? emptyState("disk", "正在讀取存檔……")
+          : recent.length ? h("div", { class: "slots" }, recent.map(slot))
+          : emptyState("pot", "還沒有任何存檔。把今天做成功的那道料理存起來吧！",
+              h("button", { class: "btn primary", type: "button", onclick: () => openNewRecipe() }, "＋ 建立第一筆存檔")))));
+}
+function stat(en, n, zh) {
+  return h("div", { class: "stat frame" }, h("span", { class: "pixel-label" }, en), h("span", { class: "n" }, n), h("span", { class: "l" }, zh));
+}
+
+/* ---------------- ARCHIVE / FAVORITES ---------------- */
+function matches(r, q) {
+  if (!q) return true;
+  q = q.toLowerCase();
+  if ((r.name || "").toLowerCase().includes(q)) return true;
+  return versionsOf(r.id).some(v => (v.ingredients || []).some(i => (i.name || "").toLowerCase().includes(q)));
+}
+function pArchive() {
+  const favPage = routeName === "favorites";
+  const fav = favPage || S.favOnly;
+  const rs = allRecipes().filter(r => (S.cat === "all" || (r.category || "other") === S.cat) && (!fav || r.favorite) && matches(r, S.q.trim()));
+  const sorters = {
+    updated: (a, b) => (b.updatedAt || b.createdAt || "").localeCompare(a.updatedAt || a.createdAt || ""),
+    name: (a, b) => (a.name || "").localeCompare(b.name || "", "zh-Hant"),
+    cooked: (a, b) => logsOf(b.id).length - logsOf(a.id).length,
+  };
+  rs.sort(sorters[S.sort] || sorters.updated);
+  const title = favPage ? ["我的收藏", "FAVORITES"] : ["料理存檔", "ARCHIVE"];
+  return h("div", { class: "wrap" },
+    statusNotice(),
+    h("div", { class: "sec-head" },
+      h("h2", null, title[0], h("span", { class: "pixel-label" }, title[1])),
+      h("span", { class: "result-count" }, rs.length + " 筆存檔")),
+    h("div", { class: "toolbar" },
+      h("label", { class: "search frame deep" },
+        h("span", { class: "pixel-label", style: "color:var(--cream)" }, "FIND"),
+        h("input", { id: "q", type: "search", placeholder: "搜尋料理名稱或食材…", value: S.q, autocomplete: "off", enterkeyhint: "search",
+          oninput: (e) => { S.q = e.target.value; render(); } })),
+      h("div", { class: "filter-row scroll-row", role: "group", "aria-label": "分類篩選" },
+        h("button", { class: "fchip", type: "button", "aria-pressed": S.cat === "all" ? "true" : "false", onclick: () => { S.cat = "all"; render(); } }, "全部"),
+        CATS.map(c => h("button", { class: "fchip", type: "button", "aria-pressed": S.cat === c.key ? "true" : "false", onclick: () => { S.cat = c.key; render(); } }, pimg(c.key, "", ""), c.zh))),
+      h("div", { class: "filter-row" },
+        !favPage ? h("button", { class: "fchip", type: "button", "aria-pressed": S.favOnly ? "true" : "false", onclick: () => { S.favOnly = !S.favOnly; render(); } }, pimg("star", "", ""), "只看收藏") : null,
+        h("label", { class: "fchip", style: "cursor:default" }, "排序",
+          h("select", { id: "sort", style: "border:0;background:transparent;color:inherit;font-weight:700;font-size:13px;padding:2px 0",
+            value: S.sort, onchange: (e) => { S.sort = e.target.value; render(); } },
+            h("option", { value: "updated" }, "最近更新"), h("option", { value: "name" }, "名稱"), h("option", { value: "cooked" }, "製作次數"))))),
+    S.status === "loading" ? emptyState("disk", "正在讀取存檔……")
+      : rs.length ? h("div", { class: "slots" }, rs.map(slot))
+      : S.recipes.size ? emptyState("book", fav ? "這個條件下還沒有收藏的料理。在料理卡片上點星星就能收藏。" : "找不到符合條件的料理，換個關鍵字或分類試試。")
+      : emptyState("pot", "存檔室還是空的。", h("button", { class: "btn primary", type: "button", onclick: () => openNewRecipe() }, "＋ 新增料理存檔")));
+}
+
+/* ---------------- COLLECTION ---------------- */
+function pCollection() {
+  const rs = allRecipes();
+  return h("div", { class: "wrap" },
+    statusNotice(),
+    h("div", { class: "sec-head" },
+      h("h2", null, "料理圖鑑", h("span", { class: "pixel-label" }, "COLLECTION")),
+      h("span", { class: "result-count" }, "已收錄 " + rs.length + " 道")),
+    CATS.map(c => {
+      const list = rs.filter(r => (r.category || "other") === c.key).sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+      return h("section", { class: "dex-sec" },
+        h("div", { class: "dex-head" }, pimg(c.key, "", ""), h("h2", null, c.zh), h("span", { class: "pixel-label muted" }, c.en), h("span", { class: "count" }, list.length)),
+        list.length ? h("div", { class: "dex-grid" }, list.map((r, i) =>
+          h("a", { class: "dex-card frame", href: "#recipe-" + r.id },
+            h("div", { class: "img" }, coverEl(r)),
+            h("div", { class: "cap" }, h("b", null, r.name || "（未命名）"), h("span", null, "NO." + String(i + 1).padStart(3, "0") + " · " + fmtDate(r.createdAt))))))
+        : h("div", { class: "dex-empty frame deep" }, "這一頁還是空白的，等你來收錄第一道" + c.zh + "。"));
+    }));
+}
+
+/* ---------------- RECIPE DETAIL ---------------- */
+function pRecipe() {
+  const r = S.recipes.get(routeArg);
+  if (!r) return h("div", { class: "wrap" }, statusNotice(),
+    S.status === "loading" ? emptyState("disk", "正在讀取這筆存檔……")
+    : emptyState("book", "找不到這筆存檔，它可能已經被刪除了。", h("a", { class: "btn", href: "#archive" }, "回到料理存檔")));
+  const c = CAT[r.category] || CAT.other;
+  const vs = versionsOf(r.id);
+  const rec = recommended(r);
+  const selId = S.selVer[r.id] && vs.some(v => v.id === S.selVer[r.id]) ? S.selVer[r.id] : (rec && rec.id);
+  const v = vs.find(x => x.id === selId);
+  const lg = logsOf(r.id);
+  return h("div", { class: "wrap" },
+    statusNotice(),
+    h("a", { class: "btn ghost small back", href: "#archive" }, "◂ 存檔列表"),
+    h("section", { class: "d-head" },
+      h("div", { class: "cover frame" }, coverEl(r)),
+      h("div", { class: "d-info frame" },
+        h("div", { style: "display:flex;justify-content:space-between;gap:8px;align-items:flex-start" },
+          h("div", { style: "display:flex;flex-direction:column;gap:6px;min-width:0" },
+            h("span", { class: "pixel-label", style: "color:var(--lamp)" }, "SAVE DATA · " + c.en),
+            h("h1", null, r.name || "（未命名）")),
+          favButton(r)),
+        h("div", { class: "d-row" },
+          h("span", { class: "c" }, pimg(c.key, "", ""), c.zh),
+          r.difficulty ? h("span", { class: "diff", title: "難度 " + r.difficulty + " / 3" }, "難度 ", [1, 2, 3].map(i => h("i", { class: i <= r.difficulty ? "on" : "" }))) : null,
+          h("span", null, "建立於 " + fmtDate(r.createdAt)),
+          r.sample ? h("span", { class: "chip sample" }, "範例") : null),
+        h("div", { class: "d-row" },
+          h("span", null, vs.length + " 個版本"),
+          h("span", null, "做過 " + lg.length + " 次"),
+          rec ? h("span", { class: "c" }, pimg("flag", "", ""), "推薦 V" + rec.n) : null),
+        r.notes ? h("div", { class: "note-box frame cream" }, h("span", { class: "pixel-label" }, "MEMO"), r.notes) : null,
+        h("div", { class: "d-actions" },
+          h("button", { class: "btn primary", type: "button", onclick: () => openLogEditor(r, null, v) }, "＋ 記錄這次製作"),
+          h("button", { class: "btn", type: "button", onclick: () => openInfoEditor(r) }, "編輯基本資料"),
+          h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, "刪除")))),
+    h("section", { style: "display:flex;flex-direction:column;gap:16px" },
+      h("div", { class: "sec-head" },
+        h("h2", null, "食譜版本", h("span", { class: "pixel-label" }, "VERSIONS")),
+        v ? h("button", { class: "btn small sage", type: "button", onclick: () => openVersionEditor(r, v, "copy") }, "＋ 從 V" + v.n + " 複製新版本") : null),
+      h("div", { class: "ver-bar scroll-row", role: "tablist", "aria-label": "食譜版本" },
+        vs.map(x => h("button", { class: "vtab", type: "button", role: "tab", "aria-selected": x.id === selId ? "true" : "false",
+          onclick: () => { S.selVer[r.id] = x.id; render(); } },
+          h("b", null, "V" + x.n), x.title ? h("small", null, x.title) : null,
+          rec && rec.id === x.id ? pimg("flag", "rec", "推薦版本") : null))),
+      v ? versionPanel(r, v, rec, lg) : emptyState("book", "這道料理還沒有任何食譜版本。",
+        h("button", { class: "btn primary", type: "button", onclick: () => openVersionEditor(r, null, "new") }, "＋ 新增 V1"))),
+    h("section", { style: "display:flex;flex-direction:column;gap:16px" },
+      h("div", { class: "sec-head" },
+        h("h2", null, "製作日誌", h("span", { class: "pixel-label" }, "COOKING LOG")),
+        h("button", { class: "btn small", type: "button", onclick: () => openLogEditor(r, null, v) }, "＋ 新增紀錄")),
+      lg.length ? h("div", { class: "logs" }, lg.map(l => logCard(r, l)))
+        : emptyState("pot", "還沒有製作紀錄。每次重新做這道料理時，在這裡留下成品照片和心得，食譜版本不會被改動。")));
+}
+function versionPanel(r, v, rec, lg) {
+  const mult = S.scale[v.id] || 1;
+  const usedBy = lg.filter(l => l.versionId === v.id).length;
+  const isRec = rec && rec.id === v.id;
+  const ings = v.ingredients || [];
+  const toggle = (key) => { S.checked.has(key) ? S.checked.delete(key) : S.checked.add(key); render(); };
+  return h("div", { class: "ver-panel frame", role: "tabpanel" },
+    h("div", { class: "ver-top" },
+      h("div", { class: "ver-title" },
+        h("h2", null, h("span", { class: "vn" }, "V" + v.n), v.title || "未命名版本", isRec ? h("span", { class: "chip sage" }, "目前推薦") : null),
+        h("span", { class: "muted", style: "font-size:13px" }, "製作日期 " + fmtDate(v.date || v.createdAt) + (usedBy ? " · 依此版本做過 " + usedBy + " 次" : ""))),
+      h("div", { class: "ver-acts" },
+        !isRec ? h("button", { class: "btn small primary", type: "button", onclick: async () => {
+          try { await patch("recipes", r.id, { recommendedVersionId: v.id, updatedAt: new Date().toISOString() }); toast("已將 V" + v.n + " 設為推薦版本"); }
+          catch (e) { toast(dbErr(e)); } } }, pimg("flag", "", ""), "設為推薦") : null,
+        h("button", { class: "btn small", type: "button", onclick: () => openVersionEditor(r, v, "edit") }, "編輯此版本"),
+        versionsOf(r.id).length > 1 ? h("button", { class: "btn small ghost", type: "button", onclick: () => confirmDeleteVersion(r, v, usedBy) }, "刪除") : null)),
+    h("div", { class: "recipe-grid" },
+      h("div", null,
+        h("div", { class: "block-title" },
+          h("h3", null, "材料", h("span", { class: "pixel-label" }, "ITEMS ×" + ings.length)),
+          h("div", { class: "scale", role: "group", "aria-label": "份量倍數" },
+            [0.5, 1, 2, 3].map(m => h("button", { type: "button", "aria-pressed": m === mult ? "true" : "false",
+              onclick: () => { S.scale[v.id] = m; render(); } }, m === 0.5 ? "×½" : "×" + m)))),
+        ings.length ? h("ul", { class: "ing-list frame deep" }, ings.map((it, i) => {
+          const key = v.id + ":" + i, done = S.checked.has(key);
+          return h("li", { class: done ? "done" : "", role: "checkbox", "aria-checked": done ? "true" : "false", tabindex: "0",
+            onclick: () => toggle(key), onkeydown: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(key); } } },
+            h("span", { class: "box", "aria-hidden": "true" }),
+            h("span", { class: "iname" }, it.name || ""),
+            h("span", { class: "iamt" }, scaleAmount(it.amount, mult), it.unit ? h("small", null, it.unit) : null));
+        })) : h("p", { class: "hint" }, "這個版本沒有填寫材料。"),
+        ings.length ? h("p", { class: "hint", style: "margin-top:8px" }, "點一下材料可以打勾，方便邊做邊確認。") : null),
+      h("div", null,
+        h("div", { class: "block-title" }, h("h3", null, "步驟", h("span", { class: "pixel-label" }, "STEPS"))),
+        (v.steps || []).length ? h("ol", { class: "steps" }, v.steps.map(s => h("li", null, h("p", null, s))))
+          : h("p", { class: "hint" }, "這個版本沒有填寫步驟。"))),
+    v.notes ? h("div", { class: "note-box frame cream" }, h("span", { class: "pixel-label" }, "VERSION NOTES · 製作心得"), v.notes) : null,
+    (v.photos || []).length ? h("div", null,
+      h("div", { class: "block-title" }, h("h3", null, "成品照片", h("span", { class: "pixel-label" }, "PHOTOS"))),
+      photoGrid(v.photos)) : null);
+}
+function photoGrid(ids) {
+  return h("div", { class: "photos" }, ids.map(id => h("button", { type: "button", "aria-label": "放大照片", onclick: () => lightbox(id) }, photoImg(id))));
+}
+function logCard(r, l) {
+  const v = S.versions.get(l.versionId);
+  const res = RESULTS[l.result];
+  const d = (l.date || "").split("-");
+  return h("article", { class: "log frame" },
+    h("div", { class: "log-date" }, h("small", null, d[0] || ""), (d[1] || "") + "." + (d[2] || "")),
+    h("div", { class: "log-body" },
+      h("div", { class: "log-top" },
+        h("span", { class: "chip" }, "V" + (v ? v.n : (l.versionN || "?")) + (v ? "" : " (已刪除)")),
+        res ? h("span", { class: "chip " + res.cls }, res.zh) : null,
+        l.rating ? h("span", { class: "stars", "aria-label": l.rating + " 顆星" }, [1, 2, 3, 4, 5].map(i => pimg(i <= l.rating ? "star" : "starEmpty", "", ""))) : null,
+        h("span", { style: "margin-left:auto;display:flex;gap:0" },
+          h("button", { class: "btn ghost small", type: "button", onclick: () => openLogEditor(r, l) }, "編輯"),
+          h("button", { class: "btn ghost small", type: "button", onclick: () => confirmDeleteLog(l) }, "刪除"))),
+      l.note ? h("p", { class: "log-text" }, l.note) : null,
+      (l.photos || []).length ? photoGrid(l.photos) : null));
+}
+function parseAmount(s) {
+  s = String(s || "").trim();
+  let m;
+  if ((m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return +m[1] + (+m[2] / +m[3]);
+  if ((m = s.match(/^(\d+)\/(\d+)$/))) return +m[1] / +m[2];
+  if (/^\d+(\.\d+)?$/.test(s)) return +s;
+  return null;
+}
+function scaleAmount(s, mult) {
+  if (mult === 1) return s || "";
+  const n = parseAmount(s);
+  if (n == null) return s || "";
+  return String(Math.round(n * mult * 100) / 100);
+}
+
+/* ---------------- BACKUP ---------------- */
+let est = null;
+function pBackup() {
+  if (!est && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { est = e; scheduleRender(); }).catch(() => {});
+  const last = S.meta.lastBackupAt;
+  const pct = est && est.quota ? Math.max(1, Math.min(100, Math.round(est.usage / est.quota * 100))) : 0;
+  return h("div", { class: "wrap" },
+    statusNotice(),
+    h("div", { class: "sec-head" }, h("h2", null, "備份與資料", h("span", { class: "pixel-label" }, "MEMORY CARD"))),
+    h("div", { class: "bk-grid" },
+      h("div", { class: "bk frame" },
+        h("span", { class: "pixel-label", style: "color:var(--lamp)" }, "EXPORT"),
+        h("h3", null, "匯出備份"),
+        h("p", null, "存檔只放在這支手機的 App 裡。手機遺失、換機，或刪掉主畫面上的圖示時，資料會跟著不見，所以請定期把備份檔存到雲端硬碟、LINE 的 Keep 或電腦。"),
+        h("p", { style: "color:var(--paper)" }, last ? "上次備份：" + fmtDate(last) + "（" + daysSince(last) + " 天前）" : "還沒有備份過。"),
+        h("div", { class: "btn-row" },
+          h("button", { class: "btn primary", type: "button", onclick: (e) => exportBackup(true, e.currentTarget) }, "完整備份（含照片）"),
+          h("button", { class: "btn", type: "button", onclick: (e) => exportBackup(false, e.currentTarget) }, "只備份文字")),
+        h("p", { class: "hint" }, "手機上按下後會跳出分享選單，可以選「儲存到檔案」、Google 雲端硬碟或傳給自己。")),
+      h("div", { class: "bk frame" },
+        h("span", { class: "pixel-label", style: "color:var(--lamp)" }, "IMPORT"),
+        h("h3", null, "從備份還原"),
+        h("p", null, "換新手機或重新安裝時，選擇之前匯出的備份檔即可還原。相同的存檔會用備份內容覆蓋，其他存檔不受影響。"),
+        h("label", { class: "btn" }, "選擇備份檔…",
+          h("input", { id: "importFile", type: "file", accept: "application/json,.json", hidden: true,
+            onchange: (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) importBackup(f); } }))),
+      h("div", { class: "bk frame" },
+        h("span", { class: "pixel-label", style: "color:var(--lamp)" }, "STORAGE"),
+        h("h3", null, "儲存狀態"),
+        h("p", { style: "font-variant-numeric:tabular-nums" }, S.recipes.size + " 道料理 · " + S.versions.size + " 個版本 · " + S.logs.size + " 筆日誌"),
+        est ? h("div", { style: "width:100%;display:grid;gap:6px" },
+          h("div", { class: "meter" }, h("i", { style: "width:" + pct + "%" })),
+          h("span", { class: "hint" }, "已使用 " + fmtBytes(est.usage) + "，可用上限約 " + fmtBytes(est.quota))) : null,
+        h("p", null, S.persisted ? "✔ 已開啟長期保存，系統空間不足時不會自動清掉存檔。"
+          : isStandalone() ? "系統尚未給予長期保存權限，請記得定期備份。"
+          : "目前是用瀏覽器開啟。加到主畫面後再從圖示打開，存檔會比較不容易被系統清掉。")),
+      h("div", { class: "bk frame" },
+        h("span", { class: "pixel-label", style: "color:var(--lamp)" }, "INSTALL"),
+        h("h3", null, "加到主畫面"),
+        isStandalone() ? h("p", null, "✔ 你正在使用主畫面上的 App 版本，沒有網路也能開啟。")
+        : h("ol", null,
+            h("li", null, h("b", null, "iPhone："), "用 Safari 開啟，點下方「分享」→「加入主畫面」。"),
+            h("li", null, h("b", null, "Android："), "用 Chrome 開啟，點右上「⋮」→「加到主畫面」或「安裝應用程式」。"),
+            h("li", null, "之後都從主畫面的圖示打開，存檔才會在同一個地方。")))));
+}
+function fmtBytes(b) { if (b == null) return "—"; if (b < 1024 * 1024) return Math.round(b / 1024) + " KB"; if (b < 1024 ** 3) return (b / 1024 / 1024).toFixed(1) + " MB"; return (b / 1024 ** 3).toFixed(1) + " GB"; }
+const blobToDataURL = (b) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b); });
+function dataUrlToBlob(u) {
+  const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(String(u));
+  if (!m || !m[2]) throw new Error("bad");
+  const bin = atob(m[3]); const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: m[1] || "image/jpeg" });
+}
+async function exportBackup(withPhotos, btn) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "打包中…";
+  try {
+    const data = { app: "tiny-kitchen-archive", schema: 1, exportedAt: new Date().toISOString(),
+      recipes: allRecipes(), versions: [...S.versions.values()], logs: [...S.logs.values()] };
+    if (withPhotos) {
+      data.photos = {};
+      const all = await idbAll("photos");
+      const used = new Set();
+      data.recipes.forEach(r => r.coverId && used.add(r.coverId));
+      data.versions.forEach(v => (v.photos || []).forEach(p => used.add(p)));
+      data.logs.forEach(l => (l.photos || []).forEach(p => used.add(p)));
+      for (const p of all) if (used.has(p.id) && p.blob) data.photos[p.id] = await blobToDataURL(p.blob);
+    }
+    const name = "小廚存檔室-備份-" + today() + (withPhotos ? "" : "-文字") + ".json";
+    const file = new File([JSON.stringify(data)], name, { type: "application/json" });
+    let done = false;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); done = true; }
+      catch (e) { if (e && e.name === "AbortError") { toast("已取消。備份檔沒有儲存。"); return; } }
+    }
+    if (!done) {
+      const url = URL.createObjectURL(file);
+      const a = h("a", { href: url, download: name, style: "display:none" });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    await setMeta("lastBackupAt", new Date().toISOString());
+    saveFx("SAVE COMPLETE!", "備份檔已匯出");
+    render();
+  } catch (e) {
+    toast("匯出失敗：" + (e && e.name === "QuotaExceededError" ? "空間不足。" : "請再試一次，或改用「只備份文字」。"));
+  } finally { btn.disabled = false; btn.textContent = old; }
+}
+async function importBackup(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast("這不是有效的備份檔。"); return; }
+  if (!data || data.app !== "tiny-kitchen-archive") { toast("這個檔案不是小廚存檔室的備份。"); return; }
+  const n = (data.recipes || []).length, nv = (data.versions || []).length, nl = (data.logs || []).length;
+  const np = data.photos ? Object.keys(data.photos).length : 0;
+  const safeId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,120}$/.test(id);
+  confirmBox("從備份還原？", "將寫入 " + n + " 道料理、" + nv + " 個版本、" + nl + " 筆日誌" + (np ? "、" + np + " 張照片" : "") + "。相同的存檔會被備份內容覆蓋。", "開始還原", async (say) => {
+    let i = 0;
+    for (const [pid, url] of Object.entries(data.photos || {})) {
+      i++; say("還原照片 " + i + " / " + np);
+      if (!safeId(pid)) continue;
+      try { await savePhotoBlob(dataUrlToBlob(url), pid); } catch (e) {}
+    }
+    const cols = [["recipes", data.recipes], ["versions", data.versions], ["logs", data.logs]];
+    let done = 0;
+    for (const [col, list] of cols) for (const d of list || []) {
+      if (!d || !safeId(d.id)) continue;
+      const body = Object.assign({}, d); delete body.id;
+      await put(col, d.id, body);
+      done++; if (done % 10 === 0) say("寫入存檔 " + done + " / " + (n + nv + nl));
+    }
+    await setMeta("seeded", true);
+    saveFx("LOAD COMPLETE!", "已還原 " + n + " 道料理");
+  });
+}
+
+/* ---------------- modal infra ---------------- */
+let openModalEl = null;
+function modal({ title, en, body, foot, narrow, onClose }) {
+  closeModal(true);
+  const bg = h("div", { class: "modal-bg", role: "presentation" });
+  const box = h("div", { class: "modal" + (narrow ? " narrow" : ""), role: "dialog", "aria-modal": "true", "aria-label": title },
+    h("div", { class: "modal-head" },
+      h("h2", null, en ? h("span", { class: "pixel-label" }, en) : null, title),
+      h("button", { class: "icon-btn", type: "button", "aria-label": "關閉", style: "width:44px;height:44px", onclick: () => close() }, "✕")),
+    h("div", { class: "modal-body" }, body),
+    foot ? h("div", { class: "modal-foot" }, foot) : null);
+  bg.append(box);
+  const close = () => { if (onClose) onClose(); closeModal(); };
+  bg.addEventListener("click", (e) => { if (e.target === bg && narrow) close(); });
+  bg._close = close;
+  bg._cleanup = onClose;
+  document.body.append(bg);
+  document.body.style.overflow = "hidden";
+  openModalEl = bg;
+  return { close, box };
+}
+function closeModal(viaNav) {
+  if (!openModalEl) return;
+  const el = openModalEl; openModalEl = null;
+  // leaving the page with an editor open: discard photos that were added but never saved
+  if (viaNav && el._cleanup) { try { el._cleanup(); } catch (e) {} }
+  el.remove(); document.body.style.overflow = "";
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && openModalEl) openModalEl._close(); });
+
+function confirmBox(title, text, okLabel, action, danger) {
+  const msg = h("p", { class: "hint", "aria-live": "polite" });
+  const ok = h("button", { class: "btn " + (danger ? "danger" : "primary"), type: "button" }, okLabel);
+  const m = modal({ title, en: danger ? "WARNING" : "CONFIRM", narrow: true,
+    body: [h("p", { style: "margin:0" }, text), msg],
+    foot: [h("button", { class: "btn ghost", type: "button", onclick: () => closeModal() }, "取消"), ok] });
+  ok.addEventListener("click", async () => {
+    ok.disabled = true;
+    try { await action((t) => { msg.textContent = t; }); m.close(); }
+    catch (e) { msg.textContent = dbErr(e); msg.className = "err"; ok.disabled = false; }
+  });
+}
+
+/* ---------------- photo field ---------------- */
+function photoField(initial, { single = false, label = "照片" } = {}) {
+  const st = { ids: initial.slice(), added: [], removed: [], busy: 0 };
+  const wrap = h("div", { class: "photo-edit" });
+  const err = h("p", { class: "err", hidden: true });
+  const input = h("input", { type: "file", accept: "image/*", multiple: !single, hidden: true });
+  input.addEventListener("change", async () => {
+    const files = [...input.files]; input.value = "";
+    err.hidden = true;
+    for (const f of files.slice(0, single ? 1 : 12)) {
+      st.busy++; draw();
+      try {
+        const id = await uploadPhoto(f);
+        if (single && st.ids[0]) { markRemoved(st.ids[0]); st.ids = []; }
+        st.ids.push(id); st.added.push(id);
+      } catch (e) {
+        err.textContent = e && e.name === "QuotaExceededError" ? "手機儲存空間不足，照片沒有存進去。" : "這張照片讀取失敗，請換一張試試。";
+        err.hidden = false;
+      }
+      st.busy--; draw();
+    }
+  });
+  function markRemoved(id) {
+    if (st.added.includes(id)) { st.added = st.added.filter(x => x !== id); dropPhotos([id]); }
+    else st.removed.push(id);
+  }
+  function draw() {
+    wrap.replaceChildren(
+      ...st.ids.map(id => h("div", { class: "pe" }, photoImg(id),
+        h("button", { type: "button", "aria-label": "移除照片", onclick: () => { markRemoved(id); st.ids = st.ids.filter(x => x !== id); draw(); } }, "✕"))),
+      ...Array.from({ length: st.busy }, () => h("div", { class: "pe loading" }, "SAVING…")),
+      single && st.ids.length
+        ? h("button", { class: "pe-add", type: "button", onclick: () => input.click() }, h("b", null, "↻"), "更換")
+        : h("button", { class: "pe-add", type: "button", onclick: () => input.click() }, h("b", null, "+"), "加" + label),
+      input);
+  }
+  draw();
+  return {
+    el: h("div", { style: "display:grid;gap:8px" }, wrap, err), st,
+    commit() { dropPhotos(st.removed); },
+    rollback() { dropPhotos(st.added); },
+    busy: () => st.busy > 0,
+  };
+}
+
+/* ---------------- ingredient / step editors ---------------- */
+function ingredientEditor(list) {
+  const box = h("div", { class: "ing-edit" });
+  const rows = [];
+  const dl = h("datalist", { id: "unit-list" }, UNITS.map(u => h("option", { value: u })));
+  function addRow(it = {}, focus) {
+    const name = h("input", { class: "inp", placeholder: "食材", value: it.name || "", "aria-label": "食材名稱", enterkeyhint: "next" });
+    const amt = h("input", { class: "inp", placeholder: "用量", value: it.amount || "", inputmode: "decimal", "aria-label": "用量", enterkeyhint: "next" });
+    const unit = h("input", { class: "inp", placeholder: "單位", value: it.unit || "", list: "unit-list", "aria-label": "單位", enterkeyhint: "next" });
+    const row = h("div", { class: "ing-row" }, name, amt, unit,
+      h("div", { class: "row-acts" },
+        h("button", { class: "icon-btn", type: "button", "aria-label": "刪除這一行", onclick: () => { rows.splice(rows.indexOf(row), 1); row.remove(); } }, "✕")));
+    row._get = () => ({ name: name.value.trim(), amount: amt.value.trim(), unit: unit.value.trim() });
+    rows.push(row); box.append(row);
+    unit.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addRow({}, true); } });
+    if (focus) name.focus();
+  }
+  (list.length ? list : [{}, {}, {}]).forEach(it => addRow(it));
+  return {
+    el: h("div", { style: "display:grid;gap:12px" }, dl,
+      h("div", { class: "ing-row hint", style: "font-size:12px" }, h("span", null, "食材"), h("span", null, "用量"), h("span", null, "單位"), h("span", { style: "width:34px" })),
+      box,
+      h("button", { class: "btn small", type: "button", style: "justify-self:start", onclick: () => addRow({}, true) }, "＋ 加一項材料")),
+    get: () => rows.map(r => r._get()).filter(x => x.name || x.amount),
+  };
+}
+function stepEditor(list) {
+  const box = h("div", { class: "ing-edit" });
+  const rows = [];
+  const renum = () => rows.forEach((r, i) => { r._num.textContent = i + 1; });
+  function addRow(text = "", focus) {
+    const ta = h("textarea", { class: "inp", rows: 2, placeholder: "這一步要做什麼？", "aria-label": "步驟內容" }, text);
+    const num = h("span", { class: "num" });
+    const row = h("div", { class: "step-row" }, num, ta,
+      h("div", { class: "row-acts" },
+        h("button", { class: "icon-btn", type: "button", "aria-label": "上移", onclick: () => move(row, -1) }, "▲"),
+        h("button", { class: "icon-btn", type: "button", "aria-label": "刪除這一步", onclick: () => { rows.splice(rows.indexOf(row), 1); row.remove(); renum(); } }, "✕")));
+    row._num = num; row._get = () => ta.value.trim();
+    rows.push(row); box.append(row); renum();
+    if (focus) ta.focus();
+  }
+  function move(row, d) {
+    const i = rows.indexOf(row), j = i + d;
+    if (j < 0) return;
+    rows.splice(i, 1); rows.splice(j, 0, row); box.replaceChildren(...rows); renum();
+  }
+  (list.length ? list : ["", ""]).forEach(t => addRow(t));
+  return {
+    el: h("div", { style: "display:grid;gap:12px" }, box,
+      h("button", { class: "btn small", type: "button", style: "justify-self:start", onclick: () => addRow("", true) }, "＋ 加一個步驟")),
+    get: () => rows.map(r => r._get()).filter(Boolean),
+  };
+}
+function chipPicker(opts, cur, label) {
+  let val = cur;
+  const box = h("div", { class: "seg", role: "radiogroup", "aria-label": label });
+  const draw = () => box.replaceChildren(...opts.map(o => h("button", { class: "fchip", type: "button", role: "radio",
+    "aria-pressed": o.k === val ? "true" : "false", "aria-checked": o.k === val ? "true" : "false",
+    onclick: () => { val = o.k; draw(); } }, o.icon ? pimg(o.icon, "", "") : null, o.zh)));
+  draw();
+  return { el: box, get: () => val };
+}
+const catPicker = (cur) => chipPicker(CATS.map(c => ({ k: c.key, zh: c.zh, icon: c.key })), cur || "dessert", "料理分類");
+const diffPicker = (cur) => chipPicker([{ k: 0, zh: "不填" }, { k: 1, zh: "簡單" }, { k: 2, zh: "普通" }, { k: 3, zh: "費工" }], cur || 0, "難度");
+const field = (label, ctl, hint) => h("div", { class: "field" }, h("span", { class: "lbl" }, label), ctl, hint ? h("p", { class: "hint" }, hint) : null);
+
+function versionFields(v) {
+  const title = h("input", { class: "inp", value: v.title || "", placeholder: "例如：初次製作、減糖版", maxlength: 40 });
+  const date = h("input", { class: "inp", type: "date", value: v.date || today() });
+  const ing = ingredientEditor(v.ingredients || []);
+  const steps = stepEditor(v.steps || []);
+  const notes = h("textarea", { class: "inp", placeholder: "這個版本的心得、調整原因、下次想改的地方…" }, v.notes || "");
+  const photos = photoField(v.photos || [], { label: "成品照" });
+  return {
+    el: [
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "VERSION · 版本資訊"),
+        h("div", { class: "field-row" }, field("版本名稱", title), field("製作日期", date))),
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), ing.el,
+        h("p", { class: "hint" }, "用量填數字（200、1.5、1/2）時，食譜頁可以一鍵換算 ×½、×2、×3 份量。")),
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "STEPS · 製作步驟"), steps.el),
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "NOTES · 心得與照片"),
+        field("製作心得", notes), field("成品照片", photos.el)),
+    ],
+    photos,
+    get: () => ({ title: title.value.trim(), date: date.value || today(), ingredients: ing.get(), steps: steps.get(), notes: notes.value.trim(), photos: photos.st.ids.slice() }),
+  };
+}
+
+/* ---------------- editors ---------------- */
+function openNewRecipe() {
+  if (S.status !== "ok") { toast("存檔空間還沒準備好，請稍等一下。"); return; }
+  const name = h("input", { class: "inp", placeholder: "例如：蜜桃岩鹽起司牛奶", maxlength: 80, enterkeyhint: "done" });
+  const cat = catPicker("dessert");
+  const diff = diffPicker(0);
+  const fav = h("input", { type: "checkbox" });
+  const cover = photoField([], { single: true, label: "封面" });
+  const memo = h("textarea", { class: "inp", placeholder: "這道料理的小故事、來源、適合的場合…（選填）" });
+  const vf = versionFields({ title: "初次製作" });
+  const err = h("p", { class: "err", hidden: true });
+  const save = h("button", { class: "btn primary", type: "button" }, "SAVE ▸ 存檔");
+  const m = modal({
+    title: "新增料理存檔", en: "NEW SAVE DATA",
+    onClose: () => { cover.rollback(); vf.photos.rollback(); },
+    body: [
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "BASIC · 基本資料"),
+        field("料理名稱", name), field("分類", cat.el),
+        field("難度（選填）", diff.el),
+        h("label", { class: "toggle" }, fav, "加入我的收藏"),
+        field("封面照片", cover.el, "沒有照片也沒關係，會先用分類的像素圖示代替。"),
+        field("料理備註", memo)),
+      ...vf.el, err],
+    foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), save],
+  });
+  save.addEventListener("click", async () => {
+    const n = name.value.trim();
+    if (!n) { err.textContent = "請先幫這道料理取個名字。"; err.hidden = false; name.focus(); return; }
+    if (cover.busy() || vf.photos.busy()) { err.textContent = "照片還在處理中，請稍等一下。"; err.hidden = false; return; }
+    save.disabled = true; err.hidden = true;
+    const now = new Date().toISOString();
+    const rid = uid("r"), vid = uid("v");
+    try {
+      await put("versions", vid, Object.assign(vf.get(), { recipeId: rid, n: 1, createdAt: now, updatedAt: now }));
+      await put("recipes", rid, { name: n, category: cat.get(), difficulty: diff.get(), favorite: fav.checked, coverId: cover.st.ids[0] || null,
+        notes: memo.value.trim(), recommendedVersionId: vid, createdAt: now, updatedAt: now });
+      closeModal(); saveFx("NEW SAVE DATA!", n); go("recipe-" + rid);
+    } catch (e) { err.textContent = dbErr(e); err.hidden = false; save.disabled = false; }
+  });
+}
+function openInfoEditor(r) {
+  const name = h("input", { class: "inp", value: r.name || "", maxlength: 80 });
+  const cat = catPicker(r.category);
+  const diff = diffPicker(r.difficulty || 0);
+  const fav = h("input", { type: "checkbox", checked: !!r.favorite });
+  const cover = photoField(r.coverId ? [r.coverId] : [], { single: true, label: "封面" });
+  const memo = h("textarea", { class: "inp" }, r.notes || "");
+  const err = h("p", { class: "err", hidden: true });
+  const save = h("button", { class: "btn primary", type: "button" }, "SAVE ▸ 儲存");
+  const m = modal({
+    title: "編輯基本資料", en: "EDIT SAVE DATA", onClose: () => cover.rollback(),
+    body: [h("div", { class: "fieldset" },
+      field("料理名稱", name), field("分類", cat.el), field("難度（選填）", diff.el),
+      h("label", { class: "toggle" }, fav, "加入我的收藏"),
+      field("封面照片", cover.el), field("料理備註", memo)), err],
+    foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), save],
+  });
+  save.addEventListener("click", async () => {
+    const n = name.value.trim();
+    if (!n) { err.textContent = "料理名稱不能空白。"; err.hidden = false; return; }
+    if (cover.busy()) { err.textContent = "照片還在處理中，請稍等一下。"; err.hidden = false; return; }
+    save.disabled = true;
+    try {
+      await patch("recipes", r.id, { name: n, category: cat.get(), difficulty: diff.get(), favorite: fav.checked,
+        coverId: cover.st.ids[0] || null, notes: memo.value.trim(), updatedAt: new Date().toISOString() });
+      cover.commit(); closeModal(); saveFx("SAVE COMPLETE!", n);
+    } catch (e) { err.textContent = dbErr(e); err.hidden = false; save.disabled = false; }
+  });
+}
+/* mode: "edit" (overwrite this version), "copy" (new version from v), "new" (blank new version) */
+function openVersionEditor(r, v, mode) {
+  const vs = versionsOf(r.id);
+  const nextN = Math.max(0, ...vs.map(x => x.n || 0)) + 1;
+  const base = mode === "edit" ? v
+    : mode === "copy" ? { title: "", date: today(), ingredients: (v.ingredients || []).map(x => Object.assign({}, x)), steps: (v.steps || []).slice(), notes: "", photos: [] }
+    : { title: nextN === 1 ? "初次製作" : "", date: today() };
+  const usedBy = v ? [...S.logs.values()].filter(l => l.versionId === v.id).length : 0;
+  const vf = versionFields(base);
+  const makeRec = h("input", { type: "checkbox", checked: mode !== "edit" });
+  const err = h("p", { class: "err", hidden: true });
+  const primary = h("button", { class: "btn primary", type: "button" }, mode === "edit" ? "儲存 V" + v.n : "SAVE ▸ 存成 V" + nextN);
+  const asNew = mode === "edit" ? h("button", { class: "btn sage", type: "button" }, "另存為 V" + nextN) : null;
+  const title = mode === "edit" ? "編輯 V" + v.n : mode === "copy" ? "從 V" + v.n + " 建立 V" + nextN : "新增 V" + nextN;
+  const m = modal({
+    title, en: mode === "edit" ? "EDIT VERSION" : "NEW VERSION",
+    onClose: () => vf.photos.rollback(),
+    body: [
+      mode === "copy" ? h("div", { class: "frame cream notice" }, "已複製 V" + v.n + " 的材料與步驟，直接改要調整的地方就好。V" + v.n + " 本身不會被更動。") : null,
+      mode === "edit" && usedBy ? h("div", { class: "frame notice warn" }, "這個版本已經有 " + usedBy + " 筆製作紀錄。如果配方比例有變，建議按「另存為 V" + nextN + "」，舊紀錄才能對應到當時的配方。") : null,
+      ...vf.el,
+      mode !== "edit" ? h("label", { class: "toggle" }, makeRec, "設為目前推薦版本") : null,
+      err],
+    foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), h("span", { class: "spacer" }), asNew, primary],
+  });
+  async function saveAs(newVersion) {
+    if (vf.photos.busy()) { err.textContent = "照片還在處理中，請稍等一下。"; err.hidden = false; return; }
+    primary.disabled = true; if (asNew) asNew.disabled = true;
+    const now = new Date().toISOString();
+    const data = vf.get();
+    try {
+      if (newVersion) {
+        const vid = uid("v");
+        const fromEdit = mode === "edit";
+        // "save as new" from an edit: the old version keeps its photos; the new one only gets photos added now
+        if (fromEdit) data.photos = data.photos.filter(id => vf.photos.st.added.includes(id));
+        await put("versions", vid, Object.assign(data, { recipeId: r.id, n: nextN, createdAt: now, updatedAt: now }));
+        const recFlag = fromEdit ? true : makeRec.checked;
+        await patch("recipes", r.id, Object.assign({ updatedAt: now }, recFlag ? { recommendedVersionId: vid } : {}));
+        S.selVer[r.id] = vid;
+        if (!fromEdit) vf.photos.commit();
+        closeModal(); saveFx("NEW SAVE DATA!", "V" + nextN + (data.title ? " · " + data.title : ""));
+      } else {
+        const body = Object.assign({}, v, data, { updatedAt: now }); delete body.id;
+        await put("versions", v.id, body);
+        await patch("recipes", r.id, { updatedAt: now });
+        vf.photos.commit();
+        closeModal(); saveFx("SAVE COMPLETE!", "V" + v.n + (data.title ? " · " + data.title : ""));
+      }
+    } catch (e) { err.textContent = dbErr(e); err.hidden = false; primary.disabled = false; if (asNew) asNew.disabled = false; }
+  }
+  primary.addEventListener("click", () => saveAs(mode !== "edit"));
+  if (asNew) asNew.addEventListener("click", () => saveAs(true));
+}
+function openLogEditor(r, log, preferV) {
+  const vs = versionsOf(r.id);
+  if (!vs.length) { toast("請先建立一個食譜版本。"); return; }
+  const rec = recommended(r);
+  const curV = log ? log.versionId : (preferV || rec || vs[vs.length - 1]).id;
+  const date = h("input", { class: "inp", type: "date", value: log ? log.date : today() });
+  const ver = h("select", { class: "inp" },
+    vs.map(v => h("option", { value: v.id }, "V" + v.n + (v.title ? " · " + v.title : "") + (rec && rec.id === v.id ? "（推薦）" : ""))),
+    log && !S.versions.get(log.versionId) ? h("option", { value: log.versionId }, "V" + (log.versionN || "?") + "（已刪除）") : null);
+  ver.value = curV;
+  const res = chipPicker(Object.entries(RESULTS).map(([k, x]) => ({ k, zh: x.zh })), log ? log.result || "ok" : "ok", "這次的結果");
+  let rating = log ? log.rating || 0 : 0;
+  const rateBox = h("div", { class: "seg", role: "radiogroup", "aria-label": "評分" });
+  const drawRate = () => rateBox.replaceChildren(...[1, 2, 3, 4, 5].map(i => h("button", { class: "fav-btn", type: "button", "aria-label": i + " 顆星",
+    onclick: () => { rating = rating === i ? 0 : i; drawRate(); } }, pimg(i <= rating ? "star" : "starEmpty", "", ""))));
+  drawRate();
+  const note = h("textarea", { class: "inp", placeholder: "這次做得怎麼樣？哪裡成功、哪裡下次要改？" }, log ? log.note || "" : "");
+  const photos = photoField(log ? log.photos || [] : [], { label: "照片" });
+  const err = h("p", { class: "err", hidden: true });
+  const save = h("button", { class: "btn primary", type: "button" }, "SAVE ▸ 記錄");
+  const m = modal({
+    title: (log ? "編輯紀錄 · " : "記錄這次製作 · ") + (r.name || ""), en: "COOKING LOG", onClose: () => photos.rollback(),
+    body: [h("div", { class: "fieldset" },
+      h("div", { class: "field-row" }, field("製作日期", date), field("使用的食譜版本", ver)),
+      field("這次的結果", res.el), field("評分（選填）", rateBox),
+      field("本次心得", note, "只會記在這筆日誌上，不會改動食譜版本。"),
+      field("成品照片", photos.el)), err],
+    foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), save],
+  });
+  save.addEventListener("click", async () => {
+    if (photos.busy()) { err.textContent = "照片還在處理中，請稍等一下。"; err.hidden = false; return; }
+    save.disabled = true;
+    const v = S.versions.get(ver.value);
+    const now = new Date().toISOString();
+    const body = { recipeId: r.id, versionId: ver.value, versionN: v ? v.n : (log && log.versionN) || null, date: date.value || today(),
+      result: res.get(), rating, note: note.value.trim(), photos: photos.st.ids.slice(), createdAt: log ? log.createdAt : now, updatedAt: now };
+    try {
+      await put("logs", log ? log.id : uid("l"), body);
+      if (!log) await patch("recipes", r.id, { updatedAt: now });
+      photos.commit(); closeModal(); saveFx("SAVE COMPLETE!", "製作紀錄 " + fmtDate(body.date));
+    } catch (e) { err.textContent = dbErr(e); err.hidden = false; save.disabled = false; }
+  });
+}
+
+/* ---------------- deletes ---------------- */
+function confirmDeleteRecipe(r) {
+  const vs = versionsOf(r.id), lg = logsOf(r.id);
+  confirmBox("刪除「" + (r.name || "") + "」？", "這會一併刪除 " + vs.length + " 個食譜版本、" + lg.length + " 筆製作紀錄和所有照片，而且無法復原。", "永久刪除", async (say) => {
+    say("刪除中…");
+    const photos = [r.coverId].concat(...vs.map(v => v.photos || []), ...lg.map(l => l.photos || []));
+    for (const l of lg) await remove("logs", l.id);
+    for (const v of vs) await remove("versions", v.id);
+    await remove("recipes", r.id);
+    await dropPhotos(photos);
+    go("archive"); toast("存檔已刪除。");
+  }, true);
+}
+function confirmDeleteVersion(r, v, usedBy) {
+  confirmBox("刪除 V" + v.n + "？", (usedBy ? "有 " + usedBy + " 筆製作紀錄用過這個版本，紀錄會保留並標示為「V" + v.n + "（已刪除）」。" : "") + "這個版本的材料、步驟和照片會被刪除，無法復原。", "刪除 V" + v.n, async () => {
+    const rest = versionsOf(r.id).filter(x => x.id !== v.id);
+    if (r.recommendedVersionId === v.id) await patch("recipes", r.id, { recommendedVersionId: rest[rest.length - 1].id, updatedAt: new Date().toISOString() });
+    await remove("versions", v.id);
+    await dropPhotos(v.photos || []);
+    S.selVer[r.id] = null;
+    toast("V" + v.n + " 已刪除。");
+  }, true);
+}
+function confirmDeleteLog(l) {
+  confirmBox("刪除這筆製作紀錄？", fmtDate(l.date) + " 的紀錄和照片會被刪除，食譜版本不受影響。", "刪除紀錄", async () => {
+    await remove("logs", l.id); await dropPhotos(l.photos || []); toast("紀錄已刪除。");
+  }, true);
+}
+function confirmClearSamples() {
+  const rs = allRecipes().filter(r => r.sample);
+  confirmBox("清除範例存檔？", "會刪除 " + rs.length + " 道標示「範例」的料理和它們的版本、日誌。你自己的存檔不受影響。", "清除範例", async () => {
+    for (const r of rs) {
+      for (const l of logsOf(r.id)) await remove("logs", l.id);
+      for (const v of versionsOf(r.id)) await remove("versions", v.id);
+      await remove("recipes", r.id);
+    }
+    toast("範例已清除，存檔室交給你了！");
+  }, true);
+}
+
+/* ---------------- first-run samples ---------------- */
+async function seedSamples() {
+  const ing = (name, amount, unit) => ({ name, amount, unit });
+  const recs = [
+    ["recipes", "rsample01", { name: "蜜桃岩鹽起司牛奶", category: "drink", difficulty: 1, favorite: true, coverId: null, notes: "夏天晚上最想喝的一杯。（範例存檔）", recommendedVersionId: "vsample03", createdAt: "2026-11-02T13:00:00.000Z", updatedAt: "2026-12-06T14:20:00.000Z", sample: true }],
+    ["versions", "vsample01", { recipeId: "rsample01", n: 1, title: "初次製作", date: "2026-11-02",
+      ingredients: [ing("鮮奶", "250", "ml"), ing("奶油乳酪", "30", "g"), ing("蜜桃果泥", "60", "g"), ing("岩鹽", "1", "撮"), ing("冰塊", "", "適量")],
+      steps: ["奶油乳酪退冰到室溫，加 30ml 鮮奶攪拌到滑順。", "杯底放蜜桃果泥，加冰塊。", "倒入剩下的鮮奶，最上層鋪起司奶蓋，撒一撮岩鹽。"],
+      notes: "起司味太重，奶蓋有點結塊。下次乳酪少一點、先過篩。", photos: [], createdAt: "2026-11-02T13:00:00.000Z", updatedAt: "2026-11-02T13:00:00.000Z" }],
+    ["versions", "vsample02", { recipeId: "rsample01", n: 2, title: "調整起司比例", date: "2026-11-16",
+      ingredients: [ing("鮮奶", "280", "ml"), ing("奶油乳酪", "20", "g"), ing("鮮奶油", "20", "ml"), ing("蜜桃果泥", "60", "g"), ing("岩鹽", "1", "撮"), ing("冰塊", "", "適量")],
+      steps: ["奶油乳酪退冰，過篩後加入鮮奶油打到微稠。", "杯底放蜜桃果泥，加冰塊。", "倒入鮮奶，鋪上奶蓋，撒岩鹽。"],
+      notes: "奶蓋順口多了，但蜜桃味被蓋過去。", photos: [], createdAt: "2026-11-16T12:30:00.000Z", updatedAt: "2026-11-16T12:30:00.000Z" }],
+    ["versions", "vsample03", { recipeId: "rsample01", n: 3, title: "最終版・加果肉", date: "2026-12-06",
+      ingredients: [ing("鮮奶", "260", "ml"), ing("奶油乳酪", "20", "g"), ing("鮮奶油", "20", "ml"), ing("蜜桃果泥", "50", "g"), ing("蜜桃果肉丁", "1/2", "顆"), ing("岩鹽", "1", "撮"), ing("冰塊", "", "適量")],
+      steps: ["奶油乳酪退冰，過篩後加入鮮奶油打到微稠，冷藏備用。", "果泥和果肉丁一起放杯底，輕壓出汁。", "加冰塊、倒入鮮奶。", "鋪上奶蓋，最後撒岩鹽。"],
+      notes: "果肉讓口感有層次，甜鹹平衡剛好。這版定案！", photos: [], createdAt: "2026-12-06T14:20:00.000Z", updatedAt: "2026-12-06T14:20:00.000Z" }],
+    ["logs", "lsample01", { recipeId: "rsample01", versionId: "vsample02", versionN: 2, date: "2026-11-23", result: "mid", rating: 3, note: "招待朋友，大家說好喝但蜜桃味不明顯。", photos: [], createdAt: "2026-11-23T11:00:00.000Z" }],
+    ["logs", "lsample02", { recipeId: "rsample01", versionId: "vsample03", versionN: 3, date: "2026-12-08", result: "ok", rating: 5, note: "用比較熟的蜜桃，甜度更夠，不用額外加糖。", photos: [], createdAt: "2026-12-08T13:00:00.000Z" }],
+    ["recipes", "rsample02", { name: "深夜奶油蒜香烏龍麵", category: "main", difficulty: 1, favorite: false, coverId: null, notes: "", recommendedVersionId: "vsample04", createdAt: "2026-12-01T15:00:00.000Z", updatedAt: "2026-12-01T15:00:00.000Z", sample: true }],
+    ["versions", "vsample04", { recipeId: "rsample02", n: 1, title: "初次製作", date: "2026-12-01",
+      ingredients: [ing("冷凍烏龍麵", "1", "份"), ing("無鹽奶油", "15", "g"), ing("蒜末", "2", "瓣"), ing("醬油", "1", "大匙"), ing("黑胡椒", "", "適量")],
+      steps: ["烏龍麵燙熟瀝乾。", "奶油小火炒香蒜末。", "下麵、加醬油拌勻，撒黑胡椒。"],
+      notes: "十分鐘完成，下次加溫泉蛋。", photos: [], createdAt: "2026-12-01T15:00:00.000Z", updatedAt: "2026-12-01T15:00:00.000Z" }],
+  ];
+  for (const [col, id, d] of recs) { const rec = Object.assign({}, d, { id }); await idbPut(col, rec); S[col].set(id, rec); }
+  await setMeta("seeded", true);
+}
+
+/* ---------------- feedback ---------------- */
+let toastT = 0;
+function toast(text) {
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = h("div", { class: "toast frame cream", role: "status" }, text);
+  document.body.append(t);
+  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600);
+}
+function saveFx(big, sub) {
+  document.querySelectorAll(".save-ov").forEach(t => t.remove());
+  const ov = h("div", { class: "save-ov", role: "status", "aria-live": "polite" },
+    h("div", { class: "save-card frame cream" }, h("span", { class: "big" }, big), sub ? h("span", { class: "sub" }, sub) : null,
+      h("span", { class: "bar", "aria-hidden": "true" }, h("i"))));
+  document.body.append(ov);
+  if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+  setTimeout(() => ov.remove(), 1500);
+}
+function lightbox(id) {
+  const lb = h("div", { class: "lightbox", role: "dialog", "aria-label": "照片", onclick: () => lb.remove() }, photoImg(id));
+  document.body.append(lb);
+}
+
+/* ---------------- pixel kitchen scene ---------------- */
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+let sceneRaf = 0, sceneCv = null;
+const STARS = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37) % 52, y: (i * 23) % 30, p: i % 5 }));
+function startScene() {
+  const cv = document.getElementById("scene");
+  if (cv === sceneCv) return;
+  sceneCv = cv; cancelAnimationFrame(sceneRaf);
+  if (!cv) return;
+  const g = cv.getContext("2d");
+  let last = 0, f = 0;
+  const loop = (t) => {
+    if (sceneCv !== cv) return;
+    if (t - last > 140) { last = t; f++; drawScene(g, f); }
+    if (!RM.matches && !document.hidden) sceneRaf = requestAnimationFrame(loop);
+  };
+  drawScene(g, 0);
+  if (!RM.matches) sceneRaf = requestAnimationFrame(loop);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sceneCv) { sceneCv = null; startScene(); } });
+function drawScene(g, f) {
+  const W = 240, H = 120;
+  const R = (x, y, w, hh, c) => { g.fillStyle = c; g.fillRect(x, y, w, hh); };
+  const disc = (cx, cy, r, c) => { g.fillStyle = c; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.6) g.fillRect(cx + x, cy + y, 1, 1); };
+  R(0, 0, W, H, "#16243a");
+  for (let y = 4; y < 84; y += 6) { R(0, y, W, 1, "#132034"); for (let x = ((y / 6) % 2) * 7; x < W; x += 14) R(x, y - 5, 1, 5, "#132034"); }
+  const wx = 22, wy = 12, ww = 62, wh = 46;
+  R(wx - 4, wy - 4, ww + 8, wh + 8, "#3c2e22"); R(wx - 3, wy - 3, ww + 6, wh + 6, "#5e4836");
+  for (let y = 0; y < wh; y++) R(wx, wy + y, ww, 1, y < wh * 0.5 ? "#0e1a2c" : y < wh * 0.8 ? "#14243c" : "#1b3050");
+  STARS.forEach(s => { if ((f + s.p) % 7 !== 0) R(wx + 3 + s.x, wy + 3 + s.y, 1, 1, (f + s.p) % 5 === 0 ? "#ffffff" : "#c9d4e6"); });
+  disc(wx + 46, wy + 12, 6, "#F0D9A6"); disc(wx + 49, wy + 10, 5, "#0e1a2c");
+  for (let x = 0; x < ww; x++) { const hg = 6 + ((x * 7) % 11 > 6 ? 4 : 0) + (x > 30 && x < 40 ? 6 : 0); R(wx + x, wy + wh - hg, 1, hg, "#0b1526"); }
+  if (f % 20 < 14) R(wx + 34, wy + wh - 9, 2, 2, "#ffd27a");
+  R(wx + ww / 2 - 1, wy, 2, wh, "#5e4836"); R(wx, wy + wh / 2 - 1, ww, 2, "#5e4836");
+  R(wx - 6, wy + wh + 4, ww + 12, 3, "#80634B"); R(wx - 6, wy + wh + 4, ww + 12, 1, "#9b7a5c");
+  R(wx + 4, wy + wh - 1, 8, 5, "#a05a3c"); R(wx + 3, wy + wh - 2, 10, 2, "#b86a48");
+  [[5, -8], [8, -11], [10, -7], [6, -5], [9, -4], [11, -10]].forEach(([dx, dy]) => R(wx + dx, wy + wh + dy, 2, 3, "#84917A"));
+  const sx = 150;
+  R(sx, 30, 76, 3, "#80634B"); R(sx, 30, 76, 1, "#9b7a5c"); R(sx + 4, 33, 2, 5, "#5e4836"); R(sx + 70, 33, 2, 5, "#5e4836");
+  R(sx + 6, 18, 10, 12, "#4d7d8c"); R(sx + 7, 16, 8, 2, "#80634B"); R(sx + 8, 21, 2, 6, "#7fb0bf");
+  R(sx + 20, 21, 8, 9, "#84917A"); R(sx + 21, 19, 6, 2, "#c98a3f"); R(sx + 21, 23, 1, 5, "#a9b79c");
+  [["#c8564b", 10], ["#F0D9A6", 12], ["#5f8594", 11], ["#84917A", 13], ["#9c6f76", 10]].forEach(([c, hh], i) => { R(sx + 34 + i * 5, 30 - hh, 4, hh, c); R(sx + 34 + i * 5, 30 - hh + 2, 4, 1, "rgba(0,0,0,.25)"); });
+  R(sx + 60, 22, 10, 8, "#5e4836"); R(sx + 61, 23, 8, 2, "#F0D9A6");
+  R(sx, 52, 76, 2, "#5e4836");
+  [[sx + 8, "#a7b4c2", 12], [sx + 18, "#80634B", 14], [sx + 28, "#a7b4c2", 10]].forEach(([x, c, len]) => { R(x, 54, 1, len, c); R(x - 2, 54 + len, 5, 4, c); });
+  R(sx + 44, 54, 18, 2, "#3c2e22"); disc(sx + 53, 62, 6, "#2a3a4f"); R(sx + 52, 54, 2, 3, "#3c2e22");
+  const lx = 118;
+  R(lx, 0, 1, 18, "#0a111b");
+  const flick = RM.matches ? 0 : (f % 23 === 0 ? -0.05 : 0);
+  const grd = g.createRadialGradient(lx, 26, 2, lx, 70, 90);
+  grd.addColorStop(0, "rgba(255,210,122," + (0.42 + flick) + ")"); grd.addColorStop(0.45, "rgba(255,190,100,.14)"); grd.addColorStop(1, "rgba(255,190,100,0)");
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  R(lx - 8, 18, 17, 2, "#80634B"); R(lx - 9, 20, 19, 3, "#9b7a5c"); R(lx - 10, 23, 21, 1, "#5e4836"); R(lx - 2, 24, 5, 2, "#fff3cf");
+  R(0, 84, W, 5, "#80634B"); R(0, 84, W, 1, "#b08a68"); R(0, 89, W, 1, "#3c2e22"); R(0, 90, W, 30, "#4a3829");
+  for (let x = 0; x < W; x += 40) { R(x, 90, 1, 30, "#3a2b1f"); R(x + 18, 100, 6, 2, "#80634B"); }
+  R(0, 90, W, 1, "#5e4836");
+  const px = 104;
+  R(px - 2, 82, 30, 2, "#2a2a2a"); R(px, 68, 26, 14, "#5f6b56"); R(px, 68, 26, 2, "#84917A"); R(px - 3, 71, 3, 3, "#3e4639"); R(px + 26, 71, 3, 3, "#3e4639");
+  R(px + 2, 66, 22, 2, "#84917A"); R(px + 11, 63, 4, 3, "#3e4639"); R(px + 2, 74, 22, 1, "rgba(0,0,0,.2)");
+  for (let i = 0; i < 6; i++) {
+    const t = (f + i * 4) % 24, sy = 61 - t, sxp = px + 8 + i * 2 + Math.round(Math.sin((t + i) / 3) * 2);
+    if (t < 20) { g.fillStyle = "rgba(247,238,220," + (0.55 - t / 40) + ")"; g.fillRect(sxp, sy, 2, 2); }
+  }
+  R(52, 81, 34, 3, "#b08a68"); R(52, 81, 34, 1, "#c9a47e"); R(58, 78, 6, 3, "#c8564b"); R(59, 77, 2, 1, "#84917A"); R(68, 79, 10, 2, "#ffd27a"); R(80, 76, 3, 5, "#F7EEDC");
+  R(30, 75, 8, 9, "#F0D9A6"); R(38, 77, 2, 4, "#F0D9A6"); R(31, 75, 6, 1, "#5e4836");
+  R(140, 80, 16, 4, "#F7EEDC"); R(141, 81, 10, 1, "#80634B"); R(141, 82, 7, 1, "#80634B");
+  const cx = 186;
+  R(cx, 76, 22, 8, "#c98a3f"); R(cx + 2, 74, 18, 2, "#c98a3f"); R(cx + 18, 72, 8, 8, "#c98a3f"); R(cx + 18, 70, 2, 2, "#c98a3f"); R(cx + 24, 70, 2, 2, "#c98a3f");
+  R(cx + 20, 75, 2, 1, "#5e4836"); R(cx + 23, 75, 2, 1, "#5e4836");
+  R(cx + 4, 76, 2, 6, "#a96f2f"); R(cx + 9, 76, 2, 6, "#a96f2f"); R(cx + 14, 76, 2, 6, "#a96f2f");
+  R(cx - 4, 80, 6, 3, "#c98a3f"); R(cx - 6, 78, 3, 3, "#c98a3f");
+  if (!RM.matches && f % 30 < 15) { R(cx + 27, 66, 3, 1, "#a7b4c2"); R(cx + 29, 64, 1, 1, "#a7b4c2"); R(cx + 27, 62, 3, 1, "#a7b4c2"); }
+  const vg = g.createLinearGradient(0, 0, 0, H);
+  vg.addColorStop(0.7, "rgba(10,17,27,0)"); vg.addColorStop(1, "rgba(10,17,27,.55)");
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+}
+(() => {
+  const g = document.getElementById("brandIcon").getContext("2d");
+  ["..............", "....kkkkkk....", "...kwwwwwwk...", "..kwwwwwwwwk..", "..kwwwwwwwwk..", "...kwwwwwwk...", "....kwwwwk....", "....kcccck....",
+   "....kcccck....", "...kbbbbbbk...", "..kbbbbbbbbk..", "..kbbyybbbbk..", "..kbbbbbbbbk..", "...kkkkkkkk..."]
+    .forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") { g.fillStyle = PAL[ch]; g.fillRect(x, y, 1, 1); } }));
+})();
+
+boot();
+})();
+</script>
+</body>
+</html>
