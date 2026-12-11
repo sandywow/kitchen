@@ -1,6 +1,6 @@
 // 小廚存檔室 service worker: makes the app open offline.
 // Bump VERSION whenever index.html changes so phones pick up the new copy.
-const VERSION = "tka-v1";
+const VERSION = "tka-v5";
 const SHELL = [
   "./",
   "./index.html",
@@ -9,6 +9,8 @@ const SHELL = [
   "./icons/icon-512.png",
   "./icons/icon-512-maskable.png",
   "./icons/apple-touch-icon.png",
+  "./icons/chef-sprites.png",
+  "./icons/life-sprites.png?v=5",
 ];
 
 self.addEventListener("install", (e) => {

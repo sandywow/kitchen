@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小廚存檔室</title>
-<meta name="description" content="把做過的好味道，通通存起來。私人料理存檔：食譜、版本紀錄與製作日誌。">
+<meta name="description" content="私人料理存檔：食譜、版本紀錄與製作日誌。">
 <meta name="theme-color" content="#0f1a28">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
@@ -41,6 +41,11 @@
   --f-pixel: "Silkscreen", "Pixelify Sans", ui-monospace, monospace;
   --f-display: "Pixelify Sans", "Silkscreen", ui-monospace, monospace;
   --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --f-num: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --lab: #1f2b3f;
+  --lab-2: #2a3850;
+  --arcane: #ffa94d;
+  --potion: #ff9a3c;
   color-scheme: dark;
   -webkit-text-size-adjust: 100%;
 }
@@ -172,8 +177,22 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 /* ---------- hero ---------- */
 .scene-box { position: relative; overflow: hidden; background: var(--night-3); }
+.win-spot { position: absolute; background: none; border: 0; padding: 0; cursor: pointer; }
+.win-spot:focus-visible { outline: 2px dashed var(--lamp); outline-offset: 2px; }
+/* sunny/rainy picker in the scene's top-right corner */
+.mood-bar { position: absolute; top: 8px; right: max(8px, env(safe-area-inset-right, 0px)); z-index: 3; display: flex; gap: 6px; }
+.mood-bar button {
+  min-height: 32px; padding: 3px 9px; border: 0; cursor: pointer;
+  font-size: 12px; font-weight: 700; color: var(--paper); background: rgba(10,17,27,.72);
+  box-shadow: 0 0 0 2px var(--line), inset 0 0 0 1px rgba(255,255,255,.12);
+}
+@media (hover: hover) { .mood-bar button:hover { background: rgba(10,17,27,.9); } }
+.mood-bar button:active { transform: translateY(1px); }
 .scene-box canvas { width: 100%; aspect-ratio: 2 / 1; display: block; object-fit: cover; max-width: 100%; }
 @media (max-width: 600px) { .scene-box canvas { aspect-ratio: 4 / 3; } }
+/* tapping the little chef lifts her hat; the button is for keyboards and screen readers */
+.chef-hat-btn { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; }
+.chef-hat-btn:focus-visible { width: auto; height: auto; clip-path: none; right: 8px; bottom: 8px; padding: 4px 8px; background: var(--paper); color: var(--ink); font-weight: 700; }
 .dialog { margin: -56px 0 0; position: relative; padding: 18px 20px; display: grid; gap: 4px; }
 @media (min-width: 860px) { .dialog { margin: -84px 24px 0; padding: 22px 28px; grid-template-columns: 1fr auto; align-items: end; column-gap: 24px; } }
 .dialog .hello { font-family: var(--f-pixel); color: var(--lamp); font-size: 12px; letter-spacing: .14em; }
@@ -319,21 +338,128 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .stars { display: inline-flex; gap: 2px; }
 .stars img { width: 14px; height: 14px; image-rendering: pixelated; }
 
-/* ---------- collection ---------- */
-.dex-sec { display: flex; flex-direction: column; gap: 14px; }
-.dex-head { display: flex; align-items: center; gap: 12px; }
-.dex-head img { width: 32px; height: 32px; image-rendering: pixelated; }
-.dex-head h2 { margin: 0; font-size: 18px; font-weight: 900; }
-.dex-head .count { font-family: var(--f-display); color: var(--cream); }
-.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
-@media (max-width: 420px) { .dex-grid { grid-template-columns: 1fr 1fr; } }
-.dex-card { display: flex; flex-direction: column; text-decoration: none; color: var(--paper); cursor: pointer; min-width: 0; }
-.dex-card .img { aspect-ratio: 1; overflow: hidden; background: var(--night-3); max-width: 100%; }
-.dex-card .img img { width: 100%; height: 100%; object-fit: cover; }
-.dex-card .cap { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
-.dex-card .cap b { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
-.dex-card .cap span { font-family: var(--f-pixel); font-size: 10px; color: var(--dim); letter-spacing: .08em; }
-.dex-empty { padding: 18px; color: var(--dim); font-size: 14px; }
+/* ---------- weekly tasks: progress bar, an add form with weekday chips, then one card per weekday that has tasks ---------- */
+.day-progress { display: flex; align-items: center; gap: 10px; }
+.day-progress .meter { flex: 1; height: 10px; box-shadow: 0 0 0 2px var(--line); }
+.day-progress .meter i { background: linear-gradient(to bottom, var(--ok) 0 50%, var(--sage) 50% 100%); }
+.day-progress.all .meter i { background: linear-gradient(to bottom, var(--lamp) 0 50%, var(--cream-2) 50% 100%); }
+.day-progress .num { flex: none; min-width: 44px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 800; color: var(--cream); }
+.task-add { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.task-add .seg { flex-wrap: nowrap; gap: 6px; max-width: 420px; }
+.task-add .seg .fchip { flex: 1 1 0; min-width: 0; padding: 4px 0; justify-content: center; }
+.todo-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+.todo-day { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.todo-day.today { box-shadow: 0 0 0 var(--px) var(--lamp), 0 0 0 calc(2 * var(--px)) var(--line); }
+.todo-head { display: flex; align-items: baseline; gap: 10px; }
+.todo-head h3 { margin: 0; font-size: 17px; font-weight: 900; }
+.todo-head .date { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.todo-head .chip { margin-left: auto; }
+.todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.todo-item { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.todo-item label { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 0; }
+.todo-item input { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; background: var(--night-3); box-shadow: inset 0 0 0 2px var(--cream-2); cursor: pointer; display: grid; place-items: center; }
+.todo-item input:checked { background: var(--sage); box-shadow: inset 0 0 0 2px var(--sage); }
+.todo-item input:checked::after { content: ""; width: 9px; height: 5px; border: solid var(--night-3); border-width: 0 0 3px 3px; transform: translateY(-2px) rotate(-45deg); }
+.todo-item span { overflow-wrap: anywhere; line-height: 1.45; }
+.todo-item.done span { color: var(--dim); text-decoration: line-through; }
+.todo-item .del { flex: none; width: 36px; height: 36px; border: 0; background: transparent; color: var(--dim); cursor: pointer; font-size: 14px; }
+@media (hover: hover) { .todo-item .del:hover { color: var(--danger); } }
+.todo-day { position: relative; }
+.day-foot { display: flex; justify-content: flex-end; margin-top: -4px; }
+.day-foot .btn { color: var(--muted); }
+.todo-day.stamped { padding-bottom: 24px; }
+.todo-day.stamped .day-foot { justify-content: flex-start; }
+/* a rubber stamp across a finished day; it never blocks taps on the tasks underneath */
+.stamp {
+  position: absolute; right: 18px; bottom: 26px; pointer-events: none;
+  font-family: var(--f-pixel); font-size: 16px; font-weight: 700; letter-spacing: .08em; line-height: 1;
+  color: #e0645a; padding: 8px 10px 7px;
+  border: 3px solid currentColor; outline: 2px solid currentColor; outline-offset: 3px;
+  background: rgba(15, 26, 40, .55);
+  transform: rotate(-12deg); opacity: .92;
+}
+.stamp.fresh { animation: stamp-down .38s cubic-bezier(.2, .8, .3, 1.2) both; }
+@keyframes stamp-down {
+  0% { transform: rotate(-12deg) scale(2.2); opacity: 0; }
+  60% { transform: rotate(-12deg) scale(.92); opacity: 1; }
+  100% { transform: rotate(-12deg) scale(1); opacity: .92; }
+}
+/* living-room strip under the tasks: it hugs the bottom of the screen and fades into the page at the sides */
+/* the living room sits fixed at the bottom of the screen, right on the tab bar (--tab-h is measured in JS), behind the page;
+   the page scrolls over it and may cover it. Its top fades into the page background. */
+.pet-room {
+  position: fixed; left: 0; right: 0; bottom: var(--tab-h, 0px); z-index: 0; width: 100%; display: block;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.35) 14%, rgba(0,0,0,.8) 28%, #000 38%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.35) 14%, rgba(0,0,0,.8) 28%, #000 38%);
+}
+.todo-page { position: relative; }
+.todo-page > .wrap { position: relative; z-index: 1; pointer-events: none; }
+.todo-page > .wrap > * { pointer-events: auto; }
+.todo-week.one { grid-template-columns: minmax(0, 560px); }
+/* bulletin board + task lists: little pixel windows in the app's own colours — a wooden frame and title bar,
+   a navy panel body with cream text (like the home dialog), block progress, cream buttons; today gets a lamp-yellow outline */
+.board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 22px 18px; align-items: start; }
+.win-tile, .todo-day.win {
+  --o: var(--line);
+  position: relative; display: flex; flex-direction: column; border: 0; text-align: left;
+  background: var(--wood-2); color: var(--paper); margin: 3px; padding: 3px 3px 4px;
+  box-shadow: 0 -3px 0 0 var(--o), 0 3px 0 0 var(--o), -3px 0 0 0 var(--o), 3px 0 0 0 var(--o), 4px 4px 0 0 rgba(0,0,0,.3);
+}
+.win-tile { cursor: pointer; transition: transform .08s steps(2); }
+.win-tile:hover, .win-tile:focus-visible { transform: translate(-2px, -2px); }
+.win-tile:active { transform: translate(1px, 1px); }
+.win-tile.today, .todo-day.win.today { --o: var(--lamp); }
+.wt-bar {
+  display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 8px; background: var(--panel); color: var(--paper);
+  box-shadow: inset 0 -2px 0 0 #3a5170;
+}
+.wt-en { font-family: var(--f-pixel); font-size: 14px; letter-spacing: .06em; color: var(--cream); }
+.wt-zh { font-size: 12px; font-weight: 700; }
+.wt-badge {
+  margin-left: auto; min-width: 20px; height: 20px; padding: 0 4px; display: grid; place-items: center; flex: none;
+  font-family: var(--f-pixel); font-size: 12px; color: var(--ink); background: var(--cream); box-shadow: inset -2px -2px 0 0 var(--cream-2);
+}
+.wt-body {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
+  margin-top: 0; padding: 10px; background: var(--panel);
+}
+.wt-date { font-family: var(--f-display); font-size: 13px; color: var(--muted); }
+.wt-count { font-family: var(--f-display); font-size: 15px; font-weight: 700; color: var(--paper); }
+/* pixel progress bar: a dark track with a chunky outline, sage fill (lamp yellow once everything is done) */
+.wt-prog { display: flex; align-items: center; gap: 8px; width: 100%; }
+.wt-meter {
+  flex: 1; min-width: 0; height: 10px; display: flex; background: var(--night-3);
+  box-shadow: 0 -2px 0 0 var(--line), 0 2px 0 0 var(--line), -2px 0 0 0 var(--line), 2px 0 0 0 var(--line);
+}
+.wt-meter i { display: block; height: 100%; background: var(--sage); box-shadow: inset 0 2px 0 0 rgba(255,255,255,.25), inset 0 -2px 0 0 rgba(0,0,0,.2); }
+.wt-prog.all .wt-meter i, .todo-day.win .day-progress.all .wt-meter i { background: var(--lamp); }
+.wt-prog .wt-count { flex: none; font-size: 14px; }
+.wt-btn, .win-btn {
+  padding: 3px 12px; border: 0; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--cream);
+  box-shadow: 0 -2px 0 0 var(--line), 0 2px 0 0 var(--line), -2px 0 0 0 var(--line), 2px 0 0 0 var(--line), inset 0 -2px 0 0 var(--cream-2);
+}
+.wt-btn { align-self: center; margin-top: 2px; font-family: var(--f-pixel); letter-spacing: .08em; }
+.win-btn { cursor: pointer; font-size: 13px; padding: 4px 12px; }
+.win-btn:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .win-tile { transition: none; } }
+/* full task-list cards */
+.todo-day.win { padding: 3px 3px 4px; gap: 0; }
+.todo-day.win.stamped { padding-bottom: 4px; }
+.todo-day.win .wt-bar { gap: 8px; }
+.todo-day.win .wt-en { font-size: 16px; }
+.todo-day.win .wt-zh { font-size: 14px; }
+.todo-day.win .wt-day { font-family: var(--f-display); font-size: 12px; color: var(--cream-2); }
+.win-body { margin-top: 0; padding: 12px 14px 14px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; }
+.todo-day.win .day-progress { display: flex; align-items: center; gap: 10px; }
+.todo-day.win .day-progress .wt-meter { height: 12px; }
+.todo-day.win .day-progress .num { margin-left: 0; flex: none; font-family: var(--f-display); font-size: 15px; font-weight: 700; color: var(--cream); min-width: 0; }
+.todo-day.win .todo-item + .todo-item { border-top: 2px dashed #3a5170; }
+.todo-day.win .day-foot { margin-top: 0; }
+.todo-day.win.stamped .day-foot { justify-content: flex-start; }
+.todo-day.win .stamp { bottom: 20px; }.board-open { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+.board-close { align-self: flex-end; color: var(--muted); }.todo-add { display: flex; gap: 8px; }
+.todo-add .inp { padding: 8px 10px; }
+.todo-add .btn { flex: none; }
 
 /* ---------- backup ---------- */
 .bk-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
@@ -362,6 +488,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .modal-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 16px; display: flex; flex-direction: column; gap: 22px; overscroll-behavior: contain; }
 .modal-foot { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--night-3); }
 .modal-foot .spacer { flex: 1; }
+/* lab forms (new experiment, versions, cooking log): same layout, in the lab's violet and potion-mint */
+.modal.lab { --night-2: #2a3850; --night-3: #151d2c; --panel: #2a3850; --cream: var(--arcane); --cream-2: #e0a54e; --lamp: var(--potion); background: #1f2b3f; box-shadow: 0 0 0 3px #120c07, 0 0 40px rgba(255,169,77,.25); }
+.modal.lab .modal-head h2 .pixel-label { color: var(--potion); }
+.modal.lab .fieldset > .legend { color: var(--potion); border-bottom-color: #4a5d78; }
+.modal.lab .inp { box-shadow: inset 0 0 0 2px #4a5d78; }
+.modal.lab .inp:focus { box-shadow: inset 0 0 0 2px var(--arcane); }
+.modal.lab .btn.primary { --bf: #2b1a0c; }
 .fieldset { display: flex; flex-direction: column; gap: 14px; }
 .fieldset > .legend { font-family: var(--f-pixel); font-size: 11px; letter-spacing: .14em; color: var(--cream); border-bottom: 2px dashed #3a5170; padding-bottom: 6px; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -407,6 +540,74 @@ textarea.inp { min-height: 80px; resize: vertical; line-height: 1.55; }
 @media (min-width: 860px) { .toast { bottom: 32px; } }
 .lightbox { position: fixed; inset: 0; z-index: 85; background: rgba(4,7,12,.94); display: grid; place-items: center; padding: 24px; padding-top: calc(24px + env(safe-area-inset-top, 0px)); cursor: zoom-out; }
 .lightbox img { max-height: 86vh; max-width: 100%; object-fit: contain; }
+/* ---------- lab ---------- */
+.btn img { width: 18px; height: 18px; image-rendering: pixelated; }
+.lab-entry { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; text-decoration: none; color: var(--paper); background: var(--lab); }
+.lab-entry:active { background: var(--lab-2); }
+@media (hover: hover) { .lab-entry:hover { background: var(--lab-2); } }
+.lab-entry > img { width: 48px; height: 48px; image-rendering: pixelated; }
+.lab-entry .txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lab-entry .txt b { font-size: 18px; font-weight: 900; }
+.lab-entry .txt .pixel-label { color: var(--sage); }
+.lab-entry .txt span:last-child { color: var(--muted); font-size: 13px; }
+.lab-entry .go { font-weight: 700; color: var(--cream); white-space: nowrap; }
+/* lab = the back room of the kitchen under a warm yellow lamp: amber wood tones, honey glow, drifting dust motes */
+html:has(body.lab-mode), body.lab-mode {
+  background-color: #151d2c;
+  background-image: radial-gradient(1px 1px at 12% 18%, rgba(255,169,77,.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 9%, rgba(255,190,120,.5) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 42% 64%, rgba(255,210,122,.4) 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 52%, rgba(255,169,77,.45) 50%, transparent 51%),
+    radial-gradient(1px 1px at 24% 86%, rgba(255,190,120,.4) 50%, transparent 51%);
+  background-size: 220px 260px; background-attachment: fixed;
+}
+body.lab-mode .frame:not(.cream) { background-color: var(--lab); }
+body.lab-mode .sec-head h2 .pixel-label { color: var(--arcane); }
+body.lab-mode .result-count { color: var(--arcane); }
+body.lab-mode .tabbar a.add-tab .plus, body.lab-mode .top-add { background: var(--arcane); color: #2b1a0c; }
+body.lab-mode .tabbar a.add-tab span:last-child { color: var(--arcane); }
+/* lab scene: tap the cauldron for experiments in progress, the spellbook for the records */
+.lab-spot { position: absolute; background: none; border: 0; padding: 0; cursor: pointer; display: flex; align-items: flex-start; justify-content: center; }
+.lab-spot span {
+  margin-top: -1.6em; font-size: clamp(11px, 2vw, 15px); font-weight: 700; letter-spacing: .08em; white-space: nowrap;
+  color: #fff3dc; background: rgba(29,21,56,.82); box-shadow: 0 0 0 1px var(--arcane), 0 0 10px rgba(255,169,77,.55);
+  text-shadow: 0 0 6px rgba(255,169,77,.9); padding: 1px 6px;
+  animation: spot-float 3.2s ease-in-out infinite;
+}
+.lab-spot.on span { color: #2b1a0c; background: var(--potion); text-shadow: none; box-shadow: 0 0 10px rgba(255,190,120,.6); }
+.lab-spot:focus-visible { outline: 2px dashed var(--potion); outline-offset: 2px; }
+@keyframes spot-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+/* lab panel: overlaps the scene like the home dialog, title on top and the chosen list below */
+.dialog.lab-panel { display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
+.dialog.home-panel { display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
+.home-panel-list { border-top: 2px dashed #3a5170; padding-top: 16px; }
+.home-panel .slot { background: var(--night-2); }
+.lab-panel-head { display: flex; align-items: center; gap: 14px; }
+.lab-panel-head > img { width: 48px; height: 48px; image-rendering: pixelated; flex: none; }
+.lab-panel-head > div { display: grid; gap: 4px; }
+.lab-panel .hello { color: var(--potion); text-shadow: 0 0 8px rgba(255,190,120,.5); }
+.lab-panel h1 { text-shadow: 3px 3px 0 var(--line), 0 0 18px rgba(255,169,77,.5); }
+.lab-panel-list { display: flex; flex-direction: column; gap: 14px; border-top: 2px dashed rgba(255,169,77,.25); padding-top: 16px; }
+.lab-panel .slot.lab { background: var(--lab-2); }
+.lab-head { padding: 18px 18px; display: flex; flex-direction: column; gap: 12px; background: var(--lab); }
+.lab-head-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.lab-head h1 { margin: 0; font-size: clamp(22px, 6vw, 30px); font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; text-shadow: 0 0 14px rgba(255,169,77,.45); }
+.lab-head .pixel-label { color: var(--potion); }
+.slot .go { padding: 0 10px; color: var(--dim); font-weight: 700; }
+.slot.lab { background: var(--lab); }
+.slot.lab .go { color: var(--arcane); }
+@media (hover: hover) { body.lab-mode .slot.lab:hover { background: var(--lab-2); } }
+
+/* ---------- numbers: a sturdy sans so amounts, dates and counts read at a glance ---------- */
+.stat .n, .cat-tile .count, .iamt, .scale button, .vtab b, .ver-title h2 .vn, .steps li::before,
+.log-date, .log-date small, .step-row .num, .chip {
+  font-family: var(--f-num); font-weight: 800; letter-spacing: 0;
+}
+.stat .n { font-size: 30px; }
+.chip { font-size: 11px; font-weight: 700; padding: 1px 7px; }
+.log-date small { font-size: 11px; font-weight: 500; }
+.iamt { font-size: 16px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition: none !important; }
   .save-card .bar i { width: 100%; }
@@ -477,9 +678,10 @@ const SPR = {
   flag:    [".kk......", ".kccccc..", ".kcccccc.", ".kccccc..", ".k.......", ".k.......", ".k.......", ".k......."],
   home:    [".....bb.....", "....bbbb....", "...bbbbbb...", "..bbbbbbbb..", ".bbbbbbbbbb.", "..cccccccc..", "..cbbcccyc..", "..cbbccccc..", "..cbbccccc..", "..cbbccccc..", "............", "............"],
   book:    ["............", ".bbbbbbbbb..", ".bwwwwwwwbk.", ".bwccccwwbk.", ".bwwwwwwwbk.", ".bwccccwwbk.", ".bwwwwwwwbk.", ".bwwwwwwwbk.", ".bbbbbbbbbk.", "..kkkkkkkkk.", "............", "............"],
-  grid:    ["............", ".ccc.ccc.ccc", ".ccc.ccc.ccc", ".ccc.ccc.ccc", "............", ".ccc.ccc.ccc", ".ccc.ccc.ccc", ".ccc.ccc.ccc", "............", ".ccc.ccc.ccc", ".ccc.ccc.ccc", ".ccc.ccc.ccc"],
+  todo:    ["............", ".cccccccccc.", ".c........c.", ".c......c.c.", ".c.....cc.c.", ".c.c..cc..c.", ".c.cccc...c.", ".c..cc....c.", ".c........c.", ".cccccccccc.", "............", "............"],
   disk:    ["kkkkkkkkkk..", "kssssssssk..", "kswwwwwwsk..", "kswwwwwwsk..", "kssssssssk..", "ksmmmmmmsk..", "ksmmmmcmsk..", "ksmmmmcmsk..", "kkkkkkkkkk..", "............", "............", "............"],
   pot:     ["....kkkk....", "..kkccccc...", "............", "kbbbbbbbbbbk", ".bbbbbbbbbb.", ".bBBBBBBBBb.", ".bBBBBBBBBb.", "..bbbbbbbb..", "............", "............", "............", "............"],
+  flask:   ["............", "....wwww....", ".....ww.....", ".....ww.....", "....wttw....", "...wttttw...", "..wttyttTw..", "..wttttttw..", ".wTTTTTTTTw.", ".wTTTTTTTTw.", "..wwwwwwww..", "............"],
 };
 const spriteCache = {};
 function sprite(name, tint) {
@@ -564,6 +766,10 @@ const versionsOf = (rid) => [...S.versions.values()].filter(v => v.recipeId === 
 const logsOf = (rid) => [...S.logs.values()].filter(l => l.recipeId === rid).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
 function recommended(r) { const vs = versionsOf(r.id); return vs.find(v => v.id === r.recommendedVersionId) || vs[vs.length - 1] || null; }
 const allRecipes = () => [...S.recipes.values()];
+// archived = shown in the archive as a final recipe; archived:false = still an experiment in the lab
+const isArchived = (r) => r.archived !== false;
+const archRecipes = () => allRecipes().filter(isArchived);
+const byUpdated = (a, b) => (b.updatedAt || b.createdAt || "").localeCompare(a.updatedAt || a.createdAt || "");
 
 async function setMeta(id, value) { S.meta[id] = value; try { await idbPut("meta", { id, value }); } catch (e) {} }
 async function put(col, id, data) {
@@ -666,9 +872,9 @@ async function boot() {
 let routeName = "home", routeArg = null;
 function route() {
   const raw = (location.hash || "").replace(/^#/, "");
-  const m = raw.match(/^recipe-([A-Za-z0-9_-]+)$/);
-  if (m) { routeName = "recipe"; routeArg = m[1]; }
-  else if (["home", "archive", "favorites", "collection", "backup"].includes(raw)) { routeName = raw; routeArg = null; }
+  const m = raw.match(/^(recipe|lab)-([A-Za-z0-9_-]+)$/);
+  if (m) { routeName = m[1] === "lab" ? "labitem" : "recipe"; routeArg = m[2]; }
+  else if (["home", "archive", "favorites", "todo", "board", "backup", "lab"].includes(raw)) { routeName = raw; routeArg = null; }
   else { routeName = "home"; routeArg = null; }
 }
 window.addEventListener("hashchange", () => { closeModal(true); route(); render(); window.scrollTo(0, 0); });
@@ -681,32 +887,53 @@ function render() {
   const ae = document.activeElement;
   const keep = ae && ae.id && $view.contains(ae) ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null;
   renderNav();
-  const page = ({ home: pHome, archive: pArchive, favorites: pArchive, collection: pCollection, backup: pBackup, recipe: pRecipe })[routeName] || pHome;
+  const page = ({ home: pHome, archive: pArchive, favorites: pArchive, todo: pTodo, board: pBoard, backup: pBackup, recipe: pRecipe, lab: pLab, labitem: pLabItem })[routeName] || pHome;
   $view.replaceChildren(page());
   if (keep) {
     const el = document.getElementById(keep.id);
     if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} }
   }
+  document.body.classList.toggle("lab-mode", routeName === "lab" || routeName === "labitem");
+  syncPageFit();
   startScene();
 }
-const NAV = [
+// measure the bottom tab bar (0 on desktop, where it's hidden) so the tasks pages' living room can sit right on top of it
+function syncPageFit() {
+  const tab = document.getElementById("tabbar");
+  const tabH = tab && getComputedStyle(tab).display !== "none" ? tab.offsetHeight : 0;
+  document.documentElement.style.setProperty("--tab-h", tabH + "px");
+}
+let resizeT = 0;
+window.addEventListener("resize", () => {
+  syncPageFit();
+  // the tasks-page room is sized for the window width: rebuild it once resizing settles
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => { const cv = document.getElementById("petscene"); if (cv && cv.width !== petW() * SCENE_PX) { sceneCv = null; render(); } }, 250);
+});
+const TABS = [
   { h: "home", zh: "首頁", ic: "home" },
   { h: "archive", zh: "存檔", ic: "book" },
   { h: "add", zh: "新增", ic: null },
-  { h: "favorites", zh: "收藏", ic: "star" },
-  { h: "collection", zh: "圖鑑", ic: "grid" },
+  { h: "lab", zh: "實驗室", ic: "flask" },
+  { h: "todo", zh: "任務", ic: "todo" },
+];
+const TOPNAV = [
+  { h: "home", zh: "首頁" }, { h: "archive", zh: "存檔室" }, { h: "lab", zh: "實驗室" },
+  { h: "favorites", zh: "收藏" }, { h: "todo", zh: "任務" }, { h: "backup", zh: "備份" },
 ];
 function renderNav() {
-  const cur = routeName === "recipe" ? "archive" : routeName;
-  document.getElementById("topnav").replaceChildren(...NAV.filter(n => n.h !== "add").concat([{ h: "backup", zh: "備份" }]).map(n =>
+  const cur = routeName === "recipe" ? "archive" : routeName === "labitem" ? "lab" : routeName === "board" ? "todo" : routeName;
+  document.getElementById("topnav").replaceChildren(...TOPNAV.map(n =>
     h("a", { href: "#" + n.h, "aria-current": cur === n.h ? "page" : null }, n.zh)));
-  document.getElementById("tabbar").replaceChildren(...NAV.map(n => n.h === "add"
-    ? h("a", { href: "#", class: "add-tab", onclick: (e) => { e.preventDefault(); openNewRecipe(); } },
-        h("span", { class: "plus", "aria-hidden": "true" }, "+"), h("span", null, "新增"))
+  const inLab = cur === "lab";
+  document.getElementById("topAdd").textContent = inLab ? "＋ 新增實驗" : "＋ 新增料理";
+  document.getElementById("tabbar").replaceChildren(...TABS.map(n => n.h === "add"
+    ? h("a", { href: "#", class: "add-tab", onclick: (e) => { e.preventDefault(); inLab ? openNewExperiment() : openNewRecipe(); } },
+        h("span", { class: "plus", "aria-hidden": "true" }, "+"), h("span", null, inLab ? "新增實驗" : "新增"))
     : h("a", { href: "#" + n.h, "aria-current": cur === n.h ? "page" : null },
         pimg(n.ic, "ic", "", cur === n.h ? null : "#6f8194"), h("span", null, n.zh))));
 }
-document.getElementById("topAdd").addEventListener("click", () => openNewRecipe());
+document.getElementById("topAdd").addEventListener("click", () => (routeName === "lab" || routeName === "labitem") ? openNewExperiment() : openNewRecipe());
 
 /* ---------------- shared bits ---------------- */
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -769,18 +996,34 @@ function burst(el) {
 }
 function slot(r) {
   const c = CAT[r.category] || CAT.other;
-  const vs = versionsOf(r.id), rec = recommended(r), lg = logsOf(r.id);
   return h("a", { class: "slot frame", href: "#recipe-" + r.id },
     h("div", { class: "thumb" }, coverEl(r)),
     h("div", { class: "slot-body" },
       h("div", { class: "slot-name" }, r.name || "（未命名）"),
       h("div", { class: "slot-meta" },
         h("span", { class: "c" }, pimg(c.key, "", ""), c.zh),
-        rec ? h("span", { class: "chip" + (vs.length > 1 ? " cream" : "") }, "V" + rec.n + (vs.length > 1 ? " / " + vs.length : "")) : null,
         r.sample ? h("span", { class: "chip sample" }, "範例") : null),
-      h("div", { class: "slot-meta" },
-        lg.length ? h("span", null, "做過 " + lg.length + " 次 · 最近 " + fmtDate(lg[0].date)) : h("span", null, "存檔於 " + fmtDate(r.createdAt)))),
+      h("div", { class: "slot-meta" }, h("span", null, "更新於 " + fmtDate(r.updatedAt || r.createdAt)))),
     favButton(r));
+}
+function statusChip(r) {
+  return isArchived(r) ? h("span", { class: "chip sage" }, "已存檔") : h("span", { class: "chip warn" }, "實驗中");
+}
+function diffDots(n) {
+  return h("span", { class: "diff", title: "難度 " + n + " / 3" }, "難度 ", [1, 2, 3].map(i => h("i", { class: i <= n ? "on" : "" })));
+}
+function labSlot(r) {
+  const c = CAT[r.category] || CAT.other;
+  const vs = versionsOf(r.id), lg = logsOf(r.id), last = vs[vs.length - 1];
+  return h("a", { class: "slot frame lab", href: "#lab-" + r.id },
+    h("div", { class: "thumb" }, coverEl(r)),
+    h("div", { class: "slot-body" },
+      h("div", { class: "slot-name" }, r.name || "（未命名）"),
+      h("div", { class: "slot-meta" },
+        h("span", { class: "c" }, pimg(c.key, "", ""), c.zh), statusChip(r)),
+      h("div", { class: "slot-meta" },
+        h("span", null, (last ? "試到 V" + last.n : "還沒有版本") + " · 試做 " + lg.length + " 次"))),
+    h("span", { class: "go", "aria-hidden": "true" }, "▸"));
 }
 function emptyState(icon, text, action) {
   return h("div", { class: "frame deep empty-state" }, pimg(icon, "", ""), h("p", null, text), action || null);
@@ -788,53 +1031,26 @@ function emptyState(icon, text, action) {
 
 /* ---------------- HOME ---------------- */
 function pHome() {
-  const rs = allRecipes();
-  const recent = rs.slice().sort((a, b) => (b.updatedAt || b.createdAt || "").localeCompare(a.updatedAt || a.createdAt || "")).slice(0, 6);
+  const rs = archRecipes().slice().sort(byUpdated);
   const total = rs.length;
-  const hasSample = rs.some(r => r.sample);
-  const counts = Object.fromEntries(CATS.map(c => [c.key, rs.filter(r => (r.category || "other") === c.key).length]));
-  const maxC = Math.max(1, ...Object.values(counts));
-  const scene = h("canvas", { id: "scene", class: "pixelated", width: 240, height: 120, "aria-hidden": "true" });
+  const scene = h("canvas", { id: "scene", class: "pixelated", width: 240 * SCENE_PX, height: 120 * SCENE_PX, "aria-hidden": "true" });
   return h("div", null,
     h("section", null,
-      h("div", { class: "scene-box" }, scene),
+      h("div", { class: "scene-box", onclick: sceneTap }, scene,
+        h("button", { class: "chef-hat-btn", type: "button", onclick: (e) => { e.stopPropagation(); tapChefHat(); } }, "掀開小廚師的帽子"),
+        h("button", { class: "chef-hat-btn", type: "button", onclick: (e) => { e.stopPropagation(); windowTap(); } }, "點窗戶：晴天放煙火、雨天打雷"),
+        moodBar()),
+      // one panel overlapping the scene: the title, then the saved recipes right underneath (no separate heading)
       h("div", { class: "wrap", style: "padding-block:0" },
-        h("div", { class: "dialog frame" },
-          h("div", { class: "hello" }, total ? "WELCOME BACK, CHEF!" : "NEW SAVE DATA!", h("span", { class: "caret", "aria-hidden": "true" })),
-          h("h1", null, "小廚存檔室"),
-          h("div", { class: "en" }, "TINY KITCHEN ARCHIVE"),
-          h("div", { class: "tag" }, h("em", null, "把做過的好味道，通通存起來。"), " SAVE YOUR LITTLE CREATIONS."),
-          h("div", { class: "cta" },
-            h("button", { class: "btn primary", type: "button", onclick: () => openNewRecipe() }, "＋ 新增料理存檔"),
-            h("a", { class: "btn", href: "#archive" }, "讀取存檔 ▸"))))),
-    h("div", { class: "wrap" },
-      statusNotice(), installNotice(), backupNotice(),
-      hasSample ? h("div", { class: "frame notice" },
-        h("span", { class: "chip sample" }, "範例"),
-        h("span", { class: "grow" }, "標示「範例」的是示範存檔，讓你先看看版本與日誌怎麼運作。開始存自己的料理後，可以一鍵清除。"),
-        h("button", { class: "btn small", type: "button", onclick: confirmClearSamples }, "清除範例")) : null,
-      h("section", { class: "stats", "aria-label": "存檔統計" },
-        stat("SAVES", total, "道料理存檔"),
-        stat("VERSIONS", S.versions.size, "個食譜版本"),
-        stat("COOKED", S.logs.size, "次製作紀錄"),
-        stat("FAVORITES", rs.filter(r => r.favorite).length, "道收藏料理")),
-      h("section", null,
-        h("div", { class: "sec-head", style: "margin-bottom:14px" },
-          h("h2", null, "料理分類", h("span", { class: "pixel-label" }, "CATEGORY")),
-          h("a", { class: "btn ghost small", href: "#collection" }, "料理圖鑑 ▸")),
-        h("div", { class: "cats" }, CATS.map(c =>
-          h("button", { class: "cat-tile frame" + (counts[c.key] ? "" : " empty"), type: "button",
-            onclick: () => { S.cat = c.key; S.favOnly = false; S.q = ""; go("archive"); } },
-            pimg(c.key, "", ""), h("span", { class: "name" }, c.zh), h("span", { class: "count" }, counts[c.key]),
-            h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(counts[c.key] / maxC * 100) + "%" })))))),
-      h("section", null,
-        h("div", { class: "sec-head", style: "margin-bottom:14px" },
-          h("h2", null, "最近的存檔", h("span", { class: "pixel-label" }, "RECENT")),
-          total ? h("a", { class: "btn ghost small", href: "#archive" }, "全部 " + total + " 筆 ▸") : null),
-        S.status === "loading" ? emptyState("disk", "正在讀取存檔……")
-          : recent.length ? h("div", { class: "slots" }, recent.map(slot))
-          : emptyState("pot", "還沒有任何存檔。把今天做成功的那道料理存起來吧！",
-              h("button", { class: "btn primary", type: "button", onclick: () => openNewRecipe() }, "＋ 建立第一筆存檔")))));
+        h("div", { class: "dialog frame home-panel" },
+          h("div", null,
+            h("div", { class: "hello" }, total ? "WELCOME BACK, CHEF!" : "NEW SAVE DATA!", h("span", { class: "caret", "aria-hidden": "true" })),
+            h("h1", null, "小廚存檔室")),
+          h("div", { class: "home-panel-list" },
+            S.status === "loading" ? emptyState("disk", "正在讀取存檔……")
+              : total ? h("div", { class: "slots" }, rs.map(slot))
+              : emptyState("pot", "還沒有任何存檔。按下方的「新增」，把做成功的料理存起來吧！"))))),
+    h("div", { class: "wrap" }, statusNotice(), backupNotice()));
 }
 function stat(en, n, zh) {
   return h("div", { class: "stat frame" }, h("span", { class: "pixel-label" }, en), h("span", { class: "n" }, n), h("span", { class: "l" }, zh));
@@ -845,12 +1061,13 @@ function matches(r, q) {
   if (!q) return true;
   q = q.toLowerCase();
   if ((r.name || "").toLowerCase().includes(q)) return true;
-  return versionsOf(r.id).some(v => (v.ingredients || []).some(i => (i.name || "").toLowerCase().includes(q)));
+  const v = recommended(r);
+  return !!v && (v.ingredients || []).some(i => (i.name || "").toLowerCase().includes(q));
 }
 function pArchive() {
   const favPage = routeName === "favorites";
   const fav = favPage || S.favOnly;
-  const rs = allRecipes().filter(r => (S.cat === "all" || (r.category || "other") === S.cat) && (!fav || r.favorite) && matches(r, S.q.trim()));
+  const rs = archRecipes().filter(r => (S.cat === "all" || (r.category || "other") === S.cat) && (!fav || r.favorite) && matches(r, S.q.trim()));
   const sorters = {
     updated: (a, b) => (b.updatedAt || b.createdAt || "").localeCompare(a.updatedAt || a.createdAt || ""),
     name: (a, b) => (a.name || "").localeCompare(b.name || "", "zh-Hant"),
@@ -866,7 +1083,7 @@ function pArchive() {
     h("div", { class: "toolbar" },
       h("label", { class: "search frame deep" },
         h("span", { class: "pixel-label", style: "color:var(--cream)" }, "FIND"),
-        h("input", { id: "q", type: "search", placeholder: "搜尋料理名稱或食材…", value: S.q, autocomplete: "off", enterkeyhint: "search",
+        h("input", { id: "q", type: "search", "aria-label": "搜尋料理名稱或食材", value: S.q, autocomplete: "off", enterkeyhint: "search",
           oninput: (e) => { S.q = e.target.value; render(); } })),
       h("div", { class: "filter-row scroll-row", role: "group", "aria-label": "分類篩選" },
         h("button", { class: "fchip", type: "button", "aria-pressed": S.cat === "all" ? "true" : "false", onclick: () => { S.cat = "all"; render(); } }, "全部"),
@@ -883,38 +1100,144 @@ function pArchive() {
       : emptyState("pot", "存檔室還是空的。", h("button", { class: "btn primary", type: "button", onclick: () => openNewRecipe() }, "＋ 新增料理存檔")));
 }
 
-/* ---------------- COLLECTION ---------------- */
-function pCollection() {
-  const rs = allRecipes();
-  return h("div", { class: "wrap" },
+/* ---------------- WEEKLY TASKS ----------------
+   Tasks live in the meta store under "todos": [{ id, day: 0 (Mon) … 6 (Sun), text, done, createdAt }].
+   You pick the weekday when adding; only weekdays that have tasks get a card. The list is meant to be reused
+   week after week: each day's "重新開始" unticks that day's tasks instead of deleting them.
+   A day with every task ticked gets a "TASK SAVED!" stamp. */
+const WEEKDAYS = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"];
+const WEEKDAY_EN = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const WEEKDAY_SHORT = ["一", "二", "三", "四", "五", "六", "日"];
+const todoList = () => Array.isArray(S.meta.todos) ? S.meta.todos : [];
+const todayIdx = () => (new Date().getDay() + 6) % 7;
+const taskForm = { day: null, text: "" };
+let stampDay = null;   // the weekday whose stamp should play its stamp-down animation on the next render
+async function saveTodos(list) {
+  await setMeta("todos", list);
+  setMeta("lastChangeAt", new Date().toISOString());
+  render();
+}
+function addTask() {
+  const text = taskForm.text.trim();
+  if (!text) { toast("先寫下要做的事。"); return; }
+  const day = taskForm.day == null ? todayIdx() : taskForm.day;
+  taskForm.text = "";
+  saveTodos(todoList().concat({ id: uid("t"), day, text: text.slice(0, 200), done: false, createdAt: new Date().toISOString() }));
+}
+// one weekday's card, drawn as a retro pixel window: title bar (day, date, badge), block progress, its tasks,
+// its own "start over", and the TASK SAVED! stamp once all are done
+function dayCard(name, d, items, now) {
+  const monday = new Date(); monday.setDate(monday.getDate() - now);
+  const dt = new Date(monday); dt.setDate(monday.getDate() + d);
+  const dn = items.filter(t => t.done).length, all = dn === items.length;
+  return h("section", { class: "todo-day win" + (d === now ? " today" : "") + (all ? " stamped" : ""), "aria-label": name },
+    h("div", { class: "wt-bar" },
+      h("span", { class: "wt-en" }, WEEKDAY_EN[d]), h("span", { class: "wt-zh" }, name),
+      h("span", { class: "wt-day" }, (dt.getMonth() + 1) + "." + String(dt.getDate()).padStart(2, "0") + (d === now ? " TODAY" : "")),
+      h("span", { class: "wt-badge", "aria-hidden": "true" }, all ? "✓" : String(items.length - dn))),
+    h("div", { class: "win-body" },
+      h("div", { class: "day-progress" + (all ? " all" : ""), role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(items.length), "aria-valuenow": String(dn), "aria-label": name + "已完成 " + dn + " / " + items.length },
+        h("span", { class: "wt-meter", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(dn / items.length * 100) + "%" })),
+        h("span", { class: "num" }, dn + " / " + items.length)),
+      h("ul", { class: "todo-list" }, items.map(t =>
+        h("li", { class: "todo-item" + (t.done ? " done" : "") },
+          h("label", null,
+            h("input", { type: "checkbox", checked: !!t.done,
+              onchange: (e) => {
+                const next = todoList().map(x => x.id === t.id ? Object.assign({}, x, { done: e.target.checked }) : x);
+                // ticking the day's last task stamps it, with the stamp-down animation this one time
+                stampDay = next.filter(x => x.day === d).every(x => x.done) ? d : null;
+                saveTodos(next);
+              } }),
+            h("span", null, t.text)),
+          h("button", { class: "del", type: "button", "aria-label": "刪除「" + t.text + "」",
+            onclick: () => saveTodos(todoList().filter(x => x.id !== t.id)) }, "✕")))),
+      dn ? h("div", { class: "day-foot" },
+        h("button", { class: "win-btn", type: "button", onclick: () => confirmBox("重新開始" + name + "？", name + "的任務會全部取消打勾，內容保留，可以再用一次。", "重新開始",
+          async () => { await saveTodos(todoList().map(x => x.day === d ? Object.assign({}, x, { done: false }) : x)); }) }, "↻ 重新開始")) : null),
+    all ? h("div", { class: "stamp" + (stampDay === d && !RM.matches ? " fresh" : ""), "aria-hidden": "true" }, "TASK SAVED!") : null);
+}// the living room behind the tasks pages (fixed to the bottom of the screen; the page scrolls over it)
+function petRoom() {
+  const s = petScale(), w = petW();
+  return h("canvas", { id: "petscene", class: "pixelated pet-room", width: w * SCENE_PX, height: PET_H * SCENE_PX, "aria-hidden": "true",
+    style: "height:" + Math.round(PET_H * s) + "px", onclick: petTap, onmousemove: petHover });
+}
+// 任務: today's list only (plus the add form); every list lives on the bulletin board
+function pTodo() {
+  const list = todoList(), now = todayIdx();
+  const pick = taskForm.day == null ? now : taskForm.day;
+  const items = list.filter(t => t.day === now);
+  if (stampDay != null) setTimeout(() => { stampDay = null; }, 0);
+  return h("div", { class: "todo-page" }, h("div", { class: "wrap" },
     statusNotice(),
     h("div", { class: "sec-head" },
-      h("h2", null, "料理圖鑑", h("span", { class: "pixel-label" }, "COLLECTION")),
-      h("span", { class: "result-count" }, "已收錄 " + rs.length + " 道")),
-    CATS.map(c => {
-      const list = rs.filter(r => (r.category || "other") === c.key).sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
-      return h("section", { class: "dex-sec" },
-        h("div", { class: "dex-head" }, pimg(c.key, "", ""), h("h2", null, c.zh), h("span", { class: "pixel-label muted" }, c.en), h("span", { class: "count" }, list.length)),
-        list.length ? h("div", { class: "dex-grid" }, list.map((r, i) =>
-          h("a", { class: "dex-card frame", href: "#recipe-" + r.id },
-            h("div", { class: "img" }, coverEl(r)),
-            h("div", { class: "cap" }, h("b", null, r.name || "（未命名）"), h("span", null, "NO." + String(i + 1).padStart(3, "0") + " · " + fmtDate(r.createdAt))))))
-        : h("div", { class: "dex-empty frame deep" }, "這一頁還是空白的，等你來收錄第一道" + c.zh + "。"));
-    }));
+      h("h2", null, "任務", h("span", { class: "pixel-label" }, "QUESTS")),
+      h("a", { class: "btn small", href: "#board" }, "公布欄 ▸")),
+    h("form", { class: "task-add frame", onsubmit: (e) => { e.preventDefault(); addTask(); } },
+      h("span", { class: "pixel-label", style: "color:var(--lamp)" }, "NEW QUEST"),
+      h("div", { class: "seg", role: "group", "aria-label": "星期幾" }, WEEKDAY_SHORT.map((s, d) =>
+        h("button", { class: "fchip", type: "button", "aria-pressed": pick === d ? "true" : "false", "aria-label": WEEKDAYS[d],
+          onclick: () => { taskForm.day = d; render(); } }, s))),
+      h("div", { class: "todo-add" },
+        h("input", { id: "task-in", class: "inp", type: "text", maxlength: "200", "aria-label": WEEKDAYS[pick] + "要做的事",
+          enterkeyhint: "done", autocomplete: "off", value: taskForm.text, oninput: (e) => { taskForm.text = e.target.value; } }),
+        h("button", { class: "btn primary", type: "submit" }, "新增"))),
+    items.length ? h("div", { class: "todo-week one" }, dayCard(WEEKDAYS[now], now, items, now))
+      : emptyState("todo", "今天（" + WEEKDAYS[now] + "）沒有任務。其他天的清單都貼在牆上的公布欄。")),
+    petRoom());
+}
+// 公布欄: every weekday that has tasks, as pinned-note thumbnails; tapping one opens its full list right there
+let boardOpen = null;
+function pBoard() {
+  const list = todoList(), now = todayIdx();
+  const days = WEEKDAYS.map((name, d) => ({ name, d, items: list.filter(t => t.day === d) })).filter(x => x.items.length);
+  if (stampDay != null) setTimeout(() => { stampDay = null; }, 0);
+  if (S.status === "ok" && boardOpen != null && !days.some(x => x.d === boardOpen)) boardOpen = null;
+  const monday = new Date(); monday.setDate(monday.getDate() - now);
+  const tile = ({ name, d, items }) => {
+    const dt = new Date(monday); dt.setDate(monday.getDate() + d);
+    const dn = items.filter(t => t.done).length, all = dn === items.length;
+    return h("button", { class: "win-tile" + (d === now ? " today" : "") + (all ? " all" : ""), type: "button",
+      "aria-label": name + "，" + items.length + " 項，完成 " + dn + " 項，點開看全部",
+      onclick: () => { boardOpen = d; render(); } },
+      h("span", { class: "wt-bar" },
+        h("span", { class: "wt-en" }, WEEKDAY_EN[d]), h("span", { class: "wt-zh" }, name),
+        h("span", { class: "wt-badge", "aria-hidden": "true" }, all ? "✓" : d === now ? "!" : String(items.length - dn))),
+      h("span", { class: "wt-body" },
+        h("span", { class: "wt-date" }, (dt.getMonth() + 1) + "." + String(dt.getDate()).padStart(2, "0") + (d === now ? " TODAY" : "")),
+        h("span", { class: "wt-prog" + (all ? " all" : "") },
+          h("span", { class: "wt-meter", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(dn / items.length * 100) + "%" })),
+          h("span", { class: "wt-count" }, dn + " / " + items.length)),
+        h("span", { class: "wt-btn", "aria-hidden": "true" }, "OPEN ▸")),
+      null);
+  };  return h("div", { class: "todo-page" }, h("div", { class: "wrap" },
+    statusNotice(),
+    h("div", { class: "sec-head" },
+      h("h2", null, "公布欄", h("span", { class: "pixel-label" }, "BULLETIN BOARD")),
+      h("a", { class: "btn small", href: "#todo" }, "◂ 今日任務")),
+    days.length ? h("div", { class: "board-grid" }, days.map((x) => boardOpen === x.d
+      ? h("div", { class: "board-open" },
+          h("button", { class: "btn small ghost board-close", type: "button", onclick: () => { boardOpen = null; render(); } }, "收合 ▴"),
+          dayCard(x.name, x.d, x.items, now))
+      : tile(x)))
+      : emptyState("todo", "公布欄還是空的。到「任務」選好星期幾，新增要做的事。")),    petRoom());
 }
 
 /* ---------------- RECIPE DETAIL ---------------- */
+/* ---------------- ARCHIVE DETAIL: the final recipe only ---------------- */
+function notFound(back, label) {
+  return h("div", { class: "wrap" }, statusNotice(),
+    S.status === "loading" ? emptyState("disk", "正在讀取這筆存檔……")
+    : emptyState("book", "找不到這筆存檔，它可能已經被刪除了。", h("a", { class: "btn", href: "#" + back }, label)));
+}
 function pRecipe() {
   const r = S.recipes.get(routeArg);
-  if (!r) return h("div", { class: "wrap" }, statusNotice(),
-    S.status === "loading" ? emptyState("disk", "正在讀取這筆存檔……")
-    : emptyState("book", "找不到這筆存檔，它可能已經被刪除了。", h("a", { class: "btn", href: "#archive" }, "回到料理存檔")));
+  if (!r) return notFound("archive", "回到存檔室");
+  if (!isArchived(r)) return h("div", { class: "wrap" },
+    emptyState("flask", "「" + (r.name || "") + "」還在實驗室裡。存入存檔室後，才會出現在這裡。",
+      h("a", { class: "btn primary", href: "#lab-" + r.id }, "前往實驗室")));
   const c = CAT[r.category] || CAT.other;
-  const vs = versionsOf(r.id);
-  const rec = recommended(r);
-  const selId = S.selVer[r.id] && vs.some(v => v.id === S.selVer[r.id]) ? S.selVer[r.id] : (rec && rec.id);
-  const v = vs.find(x => x.id === selId);
-  const lg = logsOf(r.id);
+  const v = recommended(r);
   return h("div", { class: "wrap" },
     statusNotice(),
     h("a", { class: "btn ghost small back", href: "#archive" }, "◂ 存檔列表"),
@@ -928,18 +1251,97 @@ function pRecipe() {
           favButton(r)),
         h("div", { class: "d-row" },
           h("span", { class: "c" }, pimg(c.key, "", ""), c.zh),
-          r.difficulty ? h("span", { class: "diff", title: "難度 " + r.difficulty + " / 3" }, "難度 ", [1, 2, 3].map(i => h("i", { class: i <= r.difficulty ? "on" : "" }))) : null,
-          h("span", null, "建立於 " + fmtDate(r.createdAt)),
+          h("span", null, "存檔於 " + fmtDate(r.createdAt)),
           r.sample ? h("span", { class: "chip sample" }, "範例") : null),
-        h("div", { class: "d-row" },
-          h("span", null, vs.length + " 個版本"),
-          h("span", null, "做過 " + lg.length + " 次"),
-          rec ? h("span", { class: "c" }, pimg("flag", "", ""), "推薦 V" + rec.n) : null),
         r.notes ? h("div", { class: "note-box frame cream" }, h("span", { class: "pixel-label" }, "MEMO"), r.notes) : null,
         h("div", { class: "d-actions" },
-          h("button", { class: "btn primary", type: "button", onclick: () => openLogEditor(r, null, v) }, "＋ 記錄這次製作"),
-          h("button", { class: "btn", type: "button", onclick: () => openInfoEditor(r) }, "編輯基本資料"),
+          h("button", { class: "btn primary", type: "button", onclick: () => openRecipeEditor(r) }, "編輯食譜"),
+          h("a", { class: "btn sage", href: "#lab-" + r.id }, pimg("flask", "", ""), "到實驗室調整"),
           h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, "刪除")))),
+    v ? h("section", { class: "ver-panel frame" }, recipeBody(v))
+      : emptyState("book", "這道料理還沒有填寫材料和步驟。",
+          h("button", { class: "btn primary", type: "button", onclick: () => openRecipeEditor(r) }, "編輯食譜")));
+}
+
+/* ---------------- LAB ---------------- */
+function pLab() {
+  const all = allRecipes();
+  const drafts = all.filter(r => !isArchived(r)).sort(byUpdated);
+  const done = all.filter(isArchived).sort(byUpdated);
+  const view = S.labView === "book" ? "book" : "pot";
+  // hotspots over the cauldron (實驗中) and the spellbook (實驗紀錄), in % of the canvas; phones use the narrow layout
+  const spots = NARROW.matches
+    ? { pot: "left:40%;top:48%;width:25%;height:30%", book: "left:10%;top:51%;width:20%;height:22%" }
+    : { pot: "left:40.8%;top:48%;width:16.7%;height:30%", book: "left:9.2%;top:51%;width:12.5%;height:22%" };
+  const pick = (v) => {
+    S.labView = v; render();
+    const list = document.getElementById("labList");
+    if (list) list.scrollIntoView({ behavior: RM.matches ? "auto" : "smooth", block: "nearest" });
+  };
+  const spot = (v, label, n) => h("button", { class: "lab-spot" + (view === v ? " on" : ""), type: "button", style: spots[v],
+    "aria-pressed": view === v ? "true" : "false", onclick: () => pick(v) },
+    h("span", null, label + (n ? " · " + n : "")));
+  return h("div", null,
+    h("section", { class: "scene-box lab-scene" },
+      h("canvas", { id: "labscene", class: "pixelated", width: NARROW.matches ? 160 : 240, height: 120, "aria-hidden": "true" }),
+      // the arched window (sky part only, so the book's hotspot below stays separate): tap for fireworks, or thunder in the rain
+      h("button", { class: "win-spot", type: "button", "aria-label": "點窗戶：晴天放煙火、雨天打雷", onclick: windowTap,
+        style: NARROW.matches ? "left:5%;top:2.5%;width:31.25%;height:46%" : "left:7.5%;top:2.5%;width:20.8%;height:46%" }),
+      spot("pot", "實驗中", drafts.length), spot("book", "實驗紀錄", done.length), moodBar()),
+    // one panel, overlapping the scene exactly like the home dialog: the title on top, the chosen list underneath
+    h("div", { class: "wrap", style: "padding-block:0" },
+      h("section", { class: "dialog frame lab-panel", id: "labList" },
+        h("div", { class: "lab-panel-head" },
+          pimg("flask", "", ""),
+          h("div", null,
+            h("div", { class: "hello" }, "KITCHEN LAB"),
+            h("h1", null, "小廚實驗室"))),
+        view === "pot"
+          ? h("div", { class: "lab-panel-list" },
+              h("div", { class: "sec-head" },
+                h("h2", null, "實驗中", h("span", { class: "pixel-label" }, "IN PROGRESS")),
+                h("span", { class: "result-count" }, drafts.length + " 道")),
+              drafts.length ? h("div", { class: "slots" }, drafts.map(labSlot))
+                : emptyState("flask", "鍋子裡還沒有進行中的實驗。想試一道新料理時，按下方的「新增實驗」建立 V1。"))
+          : h("div", { class: "lab-panel-list" },
+              h("div", { class: "sec-head" },
+                h("h2", null, "實驗紀錄", h("span", { class: "pixel-label" }, "RECORDS")),
+                h("span", { class: "result-count" }, done.length + " 道")),
+              done.length ? h("div", { class: "slots" }, done.map(labSlot))
+                : emptyState("book", "存檔室裡的料理，版本和試做紀錄都會整理在這本書裡。")))),
+    h("div", { class: "wrap" }, statusNotice()));
+}
+
+/* ---------------- LAB DETAIL: versions, notes, photos, cooking log ---------------- */
+function pLabItem() {
+  const r = S.recipes.get(routeArg);
+  if (!r) return notFound("lab", "回到實驗室");
+  const c = CAT[r.category] || CAT.other;
+  const vs = versionsOf(r.id);
+  const rec = recommended(r);
+  const selId = S.selVer[r.id] && vs.some(v => v.id === S.selVer[r.id]) ? S.selVer[r.id] : (rec && rec.id);
+  const v = vs.find(x => x.id === selId);
+  const lg = logsOf(r.id);
+  return h("div", { class: "wrap" },
+    statusNotice(),
+    h("a", { class: "btn ghost small back", href: "#lab" }, "◂ 實驗室"),
+    h("section", { class: "lab-head frame" },
+      h("div", { class: "lab-head-top" },
+        h("div", { style: "display:flex;flex-direction:column;gap:6px;min-width:0" },
+          h("span", { class: "pixel-label" }, "EXPERIMENT · " + c.en),
+          h("h1", null, r.name || "（未命名）")),
+        statusChip(r)),
+      h("div", { class: "d-row" },
+        h("span", { class: "c" }, pimg(c.key, "", ""), c.zh),
+        h("span", null, vs.length + " 個版本"),
+        h("span", null, "試做 " + lg.length + " 次"),
+        r.sample ? h("span", { class: "chip sample" }, "範例") : null),
+      h("div", { class: "d-actions" },
+        h("button", { class: "btn primary", type: "button", onclick: () => openLogEditor(r, null, v) }, "＋ 記錄這次試做"),
+        h("button", { class: "btn", type: "button", onclick: () => openLabInfoEditor(r) }, "編輯實驗資料"),
+        isArchived(r)
+          ? h("a", { class: "btn ghost", href: "#recipe-" + r.id }, "看存檔頁 ▸")
+          : h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, "刪除實驗"))),
     h("section", { style: "display:flex;flex-direction:column;gap:16px" },
       h("div", { class: "sec-head" },
         h("h2", null, "食譜版本", h("span", { class: "pixel-label" }, "VERSIONS")),
@@ -959,23 +1361,38 @@ function pRecipe() {
         : emptyState("pot", "還沒有製作紀錄。每次重新做這道料理時，在這裡留下成品照片和心得，食譜版本不會被改動。")));
 }
 function versionPanel(r, v, rec, lg) {
-  const mult = S.scale[v.id] || 1;
   const usedBy = lg.filter(l => l.versionId === v.id).length;
-  const isRec = rec && rec.id === v.id;
-  const ings = v.ingredients || [];
-  const toggle = (key) => { S.checked.has(key) ? S.checked.delete(key) : S.checked.add(key); render(); };
+  const arch = isArchived(r);
+  const isFinal = arch && rec && rec.id === v.id;
+  const setFinal = async () => {
+    try {
+      await patch("recipes", r.id, { recommendedVersionId: v.id, archived: true, updatedAt: new Date().toISOString() });
+      saveFx("SAVE COMPLETE!", arch ? "存檔室改用 V" + v.n : (r.name || "") + " 已存入存檔室");
+      if (!arch) go("recipe-" + r.id);
+    } catch (e) { toast(dbErr(e)); }
+  };
   return h("div", { class: "ver-panel frame", role: "tabpanel" },
     h("div", { class: "ver-top" },
       h("div", { class: "ver-title" },
-        h("h2", null, h("span", { class: "vn" }, "V" + v.n), v.title || "未命名版本", isRec ? h("span", { class: "chip sage" }, "目前推薦") : null),
-        h("span", { class: "muted", style: "font-size:13px" }, "製作日期 " + fmtDate(v.date || v.createdAt) + (usedBy ? " · 依此版本做過 " + usedBy + " 次" : ""))),
+        h("h2", null, h("span", { class: "vn" }, "V" + v.n), v.title || "未命名版本", isFinal ? h("span", { class: "chip sage" }, "存檔室使用中") : null),
+        h("span", { class: "muted", style: "font-size:13px" }, "製作日期 " + fmtDate(v.date || v.createdAt) + (usedBy ? " · 依此版本試做 " + usedBy + " 次" : ""))),
       h("div", { class: "ver-acts" },
-        !isRec ? h("button", { class: "btn small primary", type: "button", onclick: async () => {
-          try { await patch("recipes", r.id, { recommendedVersionId: v.id, updatedAt: new Date().toISOString() }); toast("已將 V" + v.n + " 設為推薦版本"); }
-          catch (e) { toast(dbErr(e)); } } }, pimg("flag", "", ""), "設為推薦") : null,
+        !arch ? h("button", { class: "btn small primary", type: "button", onclick: setFinal }, pimg("flag", "", ""), "存入存檔室")
+          : !isFinal ? h("button", { class: "btn small primary", type: "button", onclick: setFinal }, pimg("flag", "", ""), "設為最終版本") : null,
         h("button", { class: "btn small", type: "button", onclick: () => openVersionEditor(r, v, "edit") }, "編輯此版本"),
         versionsOf(r.id).length > 1 ? h("button", { class: "btn small ghost", type: "button", onclick: () => confirmDeleteVersion(r, v, usedBy) }, "刪除") : null)),
-    h("div", { class: "recipe-grid" },
+    recipeBody(v),
+    v.notes ? h("div", { class: "note-box frame cream" }, h("span", { class: "pixel-label" }, "VERSION NOTES · 製作心得"), v.notes) : null,
+    (v.photos || []).length ? h("div", null,
+      h("div", { class: "block-title" }, h("h3", null, "成品照片", h("span", { class: "pixel-label" }, "PHOTOS"))),
+      photoGrid(v.photos)) : null);
+}
+/* ingredients (checklist + scaling) and steps — used by the archive page and the lab */
+function recipeBody(v) {
+  const mult = S.scale[v.id] || 1;
+  const ings = v.ingredients || [];
+  const toggle = (key) => { S.checked.has(key) ? S.checked.delete(key) : S.checked.add(key); render(); };
+  return h("div", { class: "recipe-grid" },
       h("div", null,
         h("div", { class: "block-title" },
           h("h3", null, "材料", h("span", { class: "pixel-label" }, "ITEMS ×" + ings.length)),
@@ -994,11 +1411,7 @@ function versionPanel(r, v, rec, lg) {
       h("div", null,
         h("div", { class: "block-title" }, h("h3", null, "步驟", h("span", { class: "pixel-label" }, "STEPS"))),
         (v.steps || []).length ? h("ol", { class: "steps" }, v.steps.map(s => h("li", null, h("p", null, s))))
-          : h("p", { class: "hint" }, "這個版本沒有填寫步驟。"))),
-    v.notes ? h("div", { class: "note-box frame cream" }, h("span", { class: "pixel-label" }, "VERSION NOTES · 製作心得"), v.notes) : null,
-    (v.photos || []).length ? h("div", null,
-      h("div", { class: "block-title" }, h("h3", null, "成品照片", h("span", { class: "pixel-label" }, "PHOTOS"))),
-      photoGrid(v.photos)) : null);
+          : h("p", { class: "hint" }, "還沒有填寫步驟。")));
 }
 function photoGrid(ids) {
   return h("div", { class: "photos" }, ids.map(id => h("button", { type: "button", "aria-label": "放大照片", onclick: () => lightbox(id) }, photoImg(id))));
@@ -1044,6 +1457,10 @@ function pBackup() {
   return h("div", { class: "wrap" },
     statusNotice(),
     h("div", { class: "sec-head" }, h("h2", null, "備份與資料", h("span", { class: "pixel-label" }, "MEMORY CARD"))),
+    allRecipes().some(r => r.sample) ? h("div", { class: "frame notice" },
+      h("span", { class: "chip sample" }, "範例"),
+      h("span", { class: "grow" }, "標示「範例」的是示範存檔。開始存自己的料理後，可以一鍵清除。"),
+      h("button", { class: "btn small", type: "button", onclick: confirmClearSamples }, "清除範例")) : null,
     h("div", { class: "bk-grid" },
       h("div", { class: "bk frame" },
         h("span", { class: "pixel-label", style: "color:var(--lamp)" }, "EXPORT"),
@@ -1093,7 +1510,7 @@ async function exportBackup(withPhotos, btn) {
   const old = btn.textContent; btn.disabled = true; btn.textContent = "打包中…";
   try {
     const data = { app: "tiny-kitchen-archive", schema: 1, exportedAt: new Date().toISOString(),
-      recipes: allRecipes(), versions: [...S.versions.values()], logs: [...S.logs.values()] };
+      recipes: allRecipes(), versions: [...S.versions.values()], logs: [...S.logs.values()], todos: todoList() };
     if (withPhotos) {
       data.photos = {};
       const all = await idbAll("photos");
@@ -1130,7 +1547,13 @@ async function importBackup(file) {
   const n = (data.recipes || []).length, nv = (data.versions || []).length, nl = (data.logs || []).length;
   const np = data.photos ? Object.keys(data.photos).length : 0;
   const safeId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,120}$/.test(id);
-  confirmBox("從備份還原？", "將寫入 " + n + " 道料理、" + nv + " 個版本、" + nl + " 筆日誌" + (np ? "、" + np + " 張照片" : "") + "。相同的存檔會被備份內容覆蓋。", "開始還原", async (say) => {
+  const todos = (Array.isArray(data.todos) ? data.todos : []).filter(t => t && safeId(t.id) && typeof t.text === "string" && Number.isInteger(t.day) && t.day >= 0 && t.day <= 6)
+    .map(t => ({ id: t.id, day: t.day, text: t.text.slice(0, 200), done: !!t.done, createdAt: typeof t.createdAt === "string" ? t.createdAt : "" }));
+  confirmBox("從備份還原？", "將寫入 " + n + " 道料理、" + nv + " 個版本、" + nl + " 筆日誌" + (np ? "、" + np + " 張照片" : "") + (todos.length ? "、" + todos.length + " 件任務" : "") + "。相同的存檔會被備份內容覆蓋。", "開始還原", async (say) => {
+    if (todos.length) {
+      const ids = new Set(todos.map(t => t.id));
+      await setMeta("todos", todoList().filter(t => !ids.has(t.id)).concat(todos));
+    }
     let i = 0;
     for (const [pid, url] of Object.entries(data.photos || {})) {
       i++; say("還原照片 " + i + " / " + np);
@@ -1152,10 +1575,10 @@ async function importBackup(file) {
 
 /* ---------------- modal infra ---------------- */
 let openModalEl = null;
-function modal({ title, en, body, foot, narrow, onClose }) {
+function modal({ title, en, body, foot, narrow, onClose, lab }) {
   closeModal(true);
   const bg = h("div", { class: "modal-bg", role: "presentation" });
-  const box = h("div", { class: "modal" + (narrow ? " narrow" : ""), role: "dialog", "aria-modal": "true", "aria-label": title },
+  const box = h("div", { class: "modal" + (narrow ? " narrow" : "") + (lab ? " lab" : ""), role: "dialog", "aria-modal": "true", "aria-label": title },
     h("div", { class: "modal-head" },
       h("h2", null, en ? h("span", { class: "pixel-label" }, en) : null, title),
       h("button", { class: "icon-btn", type: "button", "aria-label": "關閉", style: "width:44px;height:44px", onclick: () => close() }, "✕")),
@@ -1327,71 +1750,117 @@ function versionFields(v) {
 }
 
 /* ---------------- editors ---------------- */
-function openNewRecipe() {
+/* Archive editor: the final recipe only (name, category, favorite, cover, memo, ingredients, steps).
+   Saving updates the version the archive shows; older versions in the lab stay untouched. */
+const openNewRecipe = () => openRecipeEditor(null);
+function openRecipeEditor(r) {
   if (S.status !== "ok") { toast("存檔空間還沒準備好，請稍等一下。"); return; }
-  const name = h("input", { class: "inp", placeholder: "例如：蜜桃岩鹽起司牛奶", maxlength: 80, enterkeyhint: "done" });
-  const cat = catPicker("dessert");
-  const diff = diffPicker(0);
-  const fav = h("input", { type: "checkbox" });
-  const cover = photoField([], { single: true, label: "封面" });
-  const memo = h("textarea", { class: "inp", placeholder: "這道料理的小故事、來源、適合的場合…（選填）" });
-  const vf = versionFields({ title: "初次製作" });
+  const isNew = !r;
+  const v = r ? recommended(r) : null;
+  const vCount = r ? versionsOf(r.id).length : 0;
+  const name = h("input", { class: "inp", value: r ? r.name || "" : "", placeholder: "例如：蜜桃岩鹽起司牛奶", maxlength: 80, enterkeyhint: "done" });
+  const cat = catPicker(r ? r.category : "dessert");
+  const fav = h("input", { type: "checkbox", checked: r ? !!r.favorite : false });
+  const cover = photoField(r && r.coverId ? [r.coverId] : [], { single: true, label: "封面" });
+  const memo = h("textarea", { class: "inp", placeholder: "這道料理的小故事、來源、適合的場合…（選填）" }, r ? r.notes || "" : "");
+  const ing = ingredientEditor(v ? v.ingredients || [] : []);
+  const steps = stepEditor(v ? v.steps || [] : []);
   const err = h("p", { class: "err", hidden: true });
-  const save = h("button", { class: "btn primary", type: "button" }, "SAVE ▸ 存檔");
+  const save = h("button", { class: "btn primary", type: "button" }, isNew ? "SAVE ▸ 存檔" : "SAVE ▸ 儲存");
   const m = modal({
-    title: "新增料理存檔", en: "NEW SAVE DATA",
-    onClose: () => { cover.rollback(); vf.photos.rollback(); },
+    title: isNew ? "新增料理存檔" : "編輯食譜", en: isNew ? "NEW SAVE DATA" : "EDIT SAVE DATA",
+    onClose: () => cover.rollback(),
     body: [
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "BASIC · 基本資料"),
         field("料理名稱", name), field("分類", cat.el),
-        field("難度（選填）", diff.el),
         h("label", { class: "toggle" }, fav, "加入我的收藏"),
         field("封面照片", cover.el, "沒有照片也沒關係，會先用分類的像素圖示代替。"),
         field("料理備註", memo)),
-      ...vf.el, err],
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), ing.el,
+        h("p", { class: "hint" }, "用量填數字（200、1.5、1/2）時，食譜頁可以一鍵換算 ×½、×2、×3 份量。")),
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "STEPS · 製作步驟"), steps.el),
+      !isNew && vCount > 1 && v ? h("div", { class: "frame notice" }, "這裡會直接更新存檔室使用的 V" + v.n + "。想保留目前的配方，請改到實驗室按「從 V" + v.n + " 複製新版本」。") : null,
+      err],
     foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), save],
   });
   save.addEventListener("click", async () => {
     const n = name.value.trim();
     if (!n) { err.textContent = "請先幫這道料理取個名字。"; err.hidden = false; name.focus(); return; }
-    if (cover.busy() || vf.photos.busy()) { err.textContent = "照片還在處理中，請稍等一下。"; err.hidden = false; return; }
+    if (cover.busy()) { err.textContent = "照片還在處理中，請稍等一下。"; err.hidden = false; return; }
+    save.disabled = true; err.hidden = true;
+    const now = new Date().toISOString();
+    const info = { name: n, category: cat.get(), favorite: fav.checked, coverId: cover.st.ids[0] || null, notes: memo.value.trim(), updatedAt: now };
+    try {
+      if (isNew) {
+        const rid = uid("r"), vid = uid("v");
+        await put("versions", vid, { recipeId: rid, n: 1, title: "存檔版本", date: today(), ingredients: ing.get(), steps: steps.get(), notes: "", photos: [], createdAt: now, updatedAt: now });
+        await put("recipes", rid, Object.assign(info, { difficulty: 0, archived: true, recommendedVersionId: vid, createdAt: now }));
+        closeModal(); saveFx("NEW SAVE DATA!", n); go("recipe-" + rid);
+      } else {
+        if (v) {
+          const body = Object.assign({}, v, { ingredients: ing.get(), steps: steps.get(), updatedAt: now }); delete body.id;
+          await put("versions", v.id, body);
+          await patch("recipes", r.id, info);
+        } else {
+          const vid = uid("v");
+          await put("versions", vid, { recipeId: r.id, n: 1, title: "存檔版本", date: today(), ingredients: ing.get(), steps: steps.get(), notes: "", photos: [], createdAt: now, updatedAt: now });
+          await patch("recipes", r.id, Object.assign(info, { recommendedVersionId: vid }));
+        }
+        cover.commit(); closeModal(); saveFx("SAVE COMPLETE!", n);
+      }
+    } catch (e) { err.textContent = dbErr(e); err.hidden = false; save.disabled = false; }
+  });
+}
+
+/* Lab: start a new experiment (not shown in the archive until saved there) */
+function openNewExperiment() {
+  if (S.status !== "ok") { toast("存檔空間還沒準備好，請稍等一下。"); return; }
+  const name = h("input", { class: "inp", placeholder: "想試做什麼？", maxlength: 80, enterkeyhint: "done" });
+  const cat = catPicker("dessert");
+  const vf = versionFields({ title: "初次製作" });
+  const err = h("p", { class: "err", hidden: true });
+  const save = h("button", { class: "btn primary", type: "button" }, "SAVE ▸ 建立 V1");
+  const m = modal({
+    title: "開始新實驗", en: "NEW EXPERIMENT", lab: true,
+    onClose: () => vf.photos.rollback(),
+    body: [
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "BASIC · 基本資料"),
+        field("料理名稱", name), field("分類", cat.el)),
+      ...vf.el, err],
+    foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), save],
+  });
+  save.addEventListener("click", async () => {
+    const n = name.value.trim();
+    if (!n) { err.textContent = "請先幫這個實驗取個名字。"; err.hidden = false; name.focus(); return; }
+    if (vf.photos.busy()) { err.textContent = "照片還在處理中，請稍等一下。"; err.hidden = false; return; }
     save.disabled = true; err.hidden = true;
     const now = new Date().toISOString();
     const rid = uid("r"), vid = uid("v");
     try {
       await put("versions", vid, Object.assign(vf.get(), { recipeId: rid, n: 1, createdAt: now, updatedAt: now }));
-      await put("recipes", rid, { name: n, category: cat.get(), difficulty: diff.get(), favorite: fav.checked, coverId: cover.st.ids[0] || null,
-        notes: memo.value.trim(), recommendedVersionId: vid, createdAt: now, updatedAt: now });
-      closeModal(); saveFx("NEW SAVE DATA!", n); go("recipe-" + rid);
+      await put("recipes", rid, { name: n, category: cat.get(), favorite: false, coverId: null, notes: "",
+        archived: false, recommendedVersionId: vid, createdAt: now, updatedAt: now });
+      closeModal(); saveFx("NEW SAVE DATA!", n + " · V1"); go("lab-" + rid);
     } catch (e) { err.textContent = dbErr(e); err.hidden = false; save.disabled = false; }
   });
 }
-function openInfoEditor(r) {
+function openLabInfoEditor(r) {
   const name = h("input", { class: "inp", value: r.name || "", maxlength: 80 });
   const cat = catPicker(r.category);
-  const diff = diffPicker(r.difficulty || 0);
-  const fav = h("input", { type: "checkbox", checked: !!r.favorite });
-  const cover = photoField(r.coverId ? [r.coverId] : [], { single: true, label: "封面" });
-  const memo = h("textarea", { class: "inp" }, r.notes || "");
   const err = h("p", { class: "err", hidden: true });
   const save = h("button", { class: "btn primary", type: "button" }, "SAVE ▸ 儲存");
   const m = modal({
-    title: "編輯基本資料", en: "EDIT SAVE DATA", onClose: () => cover.rollback(),
-    body: [h("div", { class: "fieldset" },
-      field("料理名稱", name), field("分類", cat.el), field("難度（選填）", diff.el),
-      h("label", { class: "toggle" }, fav, "加入我的收藏"),
-      field("封面照片", cover.el), field("料理備註", memo)), err],
+    title: "編輯實驗資料", en: "EDIT EXPERIMENT", lab: true,
+    body: [h("div", { class: "fieldset" }, field("料理名稱", name), field("分類", cat.el)), err],
     foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), save],
   });
   save.addEventListener("click", async () => {
     const n = name.value.trim();
     if (!n) { err.textContent = "料理名稱不能空白。"; err.hidden = false; return; }
-    if (cover.busy()) { err.textContent = "照片還在處理中，請稍等一下。"; err.hidden = false; return; }
     save.disabled = true;
     try {
-      await patch("recipes", r.id, { name: n, category: cat.get(), difficulty: diff.get(), favorite: fav.checked,
-        coverId: cover.st.ids[0] || null, notes: memo.value.trim(), updatedAt: new Date().toISOString() });
-      cover.commit(); closeModal(); saveFx("SAVE COMPLETE!", n);
+      await patch("recipes", r.id, { name: n, category: cat.get(), updatedAt: new Date().toISOString() });
+      closeModal(); saveFx("SAVE COMPLETE!", n);
     } catch (e) { err.textContent = dbErr(e); err.hidden = false; save.disabled = false; }
   });
 }
@@ -1404,19 +1873,22 @@ function openVersionEditor(r, v, mode) {
     : { title: nextN === 1 ? "初次製作" : "", date: today() };
   const usedBy = v ? [...S.logs.values()].filter(l => l.versionId === v.id).length : 0;
   const vf = versionFields(base);
-  const makeRec = h("input", { type: "checkbox", checked: mode !== "edit" });
+  const arch = isArchived(r);
+  // archived recipes: a new version only replaces what the archive shows when you say so
+  const makeRec = h("input", { type: "checkbox", checked: false });
   const err = h("p", { class: "err", hidden: true });
   const primary = h("button", { class: "btn primary", type: "button" }, mode === "edit" ? "儲存 V" + v.n : "SAVE ▸ 存成 V" + nextN);
   const asNew = mode === "edit" ? h("button", { class: "btn sage", type: "button" }, "另存為 V" + nextN) : null;
   const title = mode === "edit" ? "編輯 V" + v.n : mode === "copy" ? "從 V" + v.n + " 建立 V" + nextN : "新增 V" + nextN;
   const m = modal({
-    title, en: mode === "edit" ? "EDIT VERSION" : "NEW VERSION",
+    title, en: mode === "edit" ? "EDIT VERSION" : "NEW VERSION", lab: true,
     onClose: () => vf.photos.rollback(),
     body: [
       mode === "copy" ? h("div", { class: "frame cream notice" }, "已複製 V" + v.n + " 的材料與步驟，直接改要調整的地方就好。V" + v.n + " 本身不會被更動。") : null,
       mode === "edit" && usedBy ? h("div", { class: "frame notice warn" }, "這個版本已經有 " + usedBy + " 筆製作紀錄。如果配方比例有變，建議按「另存為 V" + nextN + "」，舊紀錄才能對應到當時的配方。") : null,
       ...vf.el,
-      mode !== "edit" ? h("label", { class: "toggle" }, makeRec, "設為目前推薦版本") : null,
+      arch ? h("label", { class: "toggle" }, makeRec, mode === "edit" ? "另存新版本時，同時設為存檔室的最終版本" : "同時設為存檔室的最終版本") : null,
+      arch && mode === "edit" && r.recommendedVersionId === v.id ? h("p", { class: "hint" }, "V" + v.n + " 是存檔室正在使用的版本，按「儲存」會一起更新存檔室的食譜。") : null,
       err],
     foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), h("span", { class: "spacer" }), asNew, primary],
   });
@@ -1432,7 +1904,7 @@ function openVersionEditor(r, v, mode) {
         // "save as new" from an edit: the old version keeps its photos; the new one only gets photos added now
         if (fromEdit) data.photos = data.photos.filter(id => vf.photos.st.added.includes(id));
         await put("versions", vid, Object.assign(data, { recipeId: r.id, n: nextN, createdAt: now, updatedAt: now }));
-        const recFlag = fromEdit ? true : makeRec.checked;
+        const recFlag = arch ? makeRec.checked : true;
         await patch("recipes", r.id, Object.assign({ updatedAt: now }, recFlag ? { recommendedVersionId: vid } : {}));
         S.selVer[r.id] = vid;
         if (!fromEdit) vf.photos.commit();
@@ -1470,7 +1942,7 @@ function openLogEditor(r, log, preferV) {
   const err = h("p", { class: "err", hidden: true });
   const save = h("button", { class: "btn primary", type: "button" }, "SAVE ▸ 記錄");
   const m = modal({
-    title: (log ? "編輯紀錄 · " : "記錄這次製作 · ") + (r.name || ""), en: "COOKING LOG", onClose: () => photos.rollback(),
+    title: (log ? "編輯紀錄 · " : "記錄這次製作 · ") + (r.name || ""), en: "COOKING LOG", lab: true, onClose: () => photos.rollback(),
     body: [h("div", { class: "fieldset" },
       h("div", { class: "field-row" }, field("製作日期", date), field("使用的食譜版本", ver)),
       field("這次的結果", res.el), field("評分（選填）", rateBox),
@@ -1503,7 +1975,7 @@ function confirmDeleteRecipe(r) {
     for (const v of vs) await remove("versions", v.id);
     await remove("recipes", r.id);
     await dropPhotos(photos);
-    go("archive"); toast("存檔已刪除。");
+    go(isArchived(r) ? "archive" : "lab"); toast("已刪除。");
   }, true);
 }
 function confirmDeleteVersion(r, v, usedBy) {
@@ -1552,7 +2024,7 @@ async function seedSamples() {
       notes: "果肉讓口感有層次，甜鹹平衡剛好。這版定案！", photos: [], createdAt: "2026-12-06T14:20:00.000Z", updatedAt: "2026-12-06T14:20:00.000Z" }],
     ["logs", "lsample01", { recipeId: "rsample01", versionId: "vsample02", versionN: 2, date: "2026-11-23", result: "mid", rating: 3, note: "招待朋友，大家說好喝但蜜桃味不明顯。", photos: [], createdAt: "2026-11-23T11:00:00.000Z" }],
     ["logs", "lsample02", { recipeId: "rsample01", versionId: "vsample03", versionN: 3, date: "2026-12-08", result: "ok", rating: 5, note: "用比較熟的蜜桃，甜度更夠，不用額外加糖。", photos: [], createdAt: "2026-12-08T13:00:00.000Z" }],
-    ["recipes", "rsample02", { name: "深夜奶油蒜香烏龍麵", category: "main", difficulty: 1, favorite: false, coverId: null, notes: "", recommendedVersionId: "vsample04", createdAt: "2026-12-01T15:00:00.000Z", updatedAt: "2026-12-01T15:00:00.000Z", sample: true }],
+    ["recipes", "rsample02", { name: "深夜奶油蒜香烏龍麵", category: "main", difficulty: 1, favorite: false, coverId: null, notes: "", archived: false, recommendedVersionId: "vsample04", createdAt: "2026-12-01T15:00:00.000Z", updatedAt: "2026-12-01T15:00:00.000Z", sample: true }],
     ["versions", "vsample04", { recipeId: "rsample02", n: 1, title: "初次製作", date: "2026-12-01",
       ingredients: [ing("冷凍烏龍麵", "1", "份"), ing("無鹽奶油", "15", "g"), ing("蒜末", "2", "瓣"), ing("醬油", "1", "大匙"), ing("黑胡椒", "", "適量")],
       steps: ["烏龍麵燙熟瀝乾。", "奶油小火炒香蒜末。", "下麵、加醬油拌勻，撒黑胡椒。"],
@@ -1586,35 +2058,197 @@ function lightbox(id) {
 
 /* ---------------- pixel kitchen scene ---------------- */
 const RM = matchMedia("(prefers-reduced-motion: reduce)");
+// phones show the scenes in a 4:3 frame; the lab redraws on a narrower canvas so nothing gets cropped
+const NARROW = matchMedia("(max-width: 600px)");
+NARROW.addEventListener("change", () => { if (routeName === "lab" || routeName === "todo" || routeName === "board") render(); });
 let sceneRaf = 0, sceneCv = null;
 const STARS = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37) % 52, y: (i * 23) % 30, p: i % 5 }));
+const HOME_WIN = { x: 22, y: 12, w: 62, h: 46 };   // the home kitchen window, in scene units (tap it for fireworks)
+
+/* ---------------- weather + fireworks: the owner picks sunny or rainy for both scenes (remembered on this device),
+   and tapping a window sets off a little fireworks show in it ---------------- */
+const MOOD = (() => {
+  let m = {}; try { m = JSON.parse(lsGet("tka-mood") || "{}") || {}; } catch (e) {}
+  return { weather: m.weather === "rain" ? "rain" : "clear" };
+})();
+function setMood(k, v) { MOOD[k] = v; lsSet("tka-mood", JSON.stringify(MOOD)); sceneCv = null; render(); }
+function moodBar() {
+  const rain = MOOD.weather === "rain";
+  return h("div", { class: "mood-bar", onclick: (e) => e.stopPropagation() },
+    h("button", { type: "button", "aria-label": rain ? "現在是雨天，點一下換成晴天" : "現在是晴天，點一下換成雨天",
+      onclick: () => setMood("weather", rain ? "clear" : "rain") }, rain ? "☂︎ 雨天" : "☁︎ 晴天"));
+}
+// window sky: three bands top → bottom; the scene passes its own clear-night colours
+function skyBand(t, clear) {
+  const set = MOOD.weather === "rain" ? ["#0b131f", "#101a29", "#162235"] : clear;
+  return set[t < 0.45 ? 0 : t < 0.78 ? 1 : 2];
+}
+// rain clouds and falling rain inside a window (stars and the moon are drawn by each scene on clear nights).
+// b = { x, y, w, h, inside(x, y) }
+function drawWeather(g, f, b) {
+  if (MOOD.weather !== "rain") return;
+  const px = (x, y, c) => { if (b.inside(x, y)) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } };
+  const box = (x, y, w, hh, c) => { for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); };
+  const cloud = (x, y, c) => { box(x, y + 2, 14, 3, c); box(x + 2, y, 6, 2, c); box(x + 8, y + 1, 4, 1, c); };
+  cloud(b.x + 2, b.y + Math.round(b.h * 0.28), "#1c2636"); cloud(b.x + Math.round(b.w * 0.45), b.y + Math.round(b.h * 0.18), "#222e40");
+  cloud(b.x + Math.round(b.w * 0.2), b.y + Math.round(b.h * 0.08), "#222e40");
+  for (let i = 0; i < 16; i++) {
+    const x = b.x + ((i * 17 + f) % b.w), y = b.y + ((i * 11 + f * 4) % b.h);
+    if (b.inside(x, y) && b.inside(x, y + 3)) { g.fillStyle = "rgba(150,180,220,.6)"; g.fillRect(x, y, 1, 3); }
+  }
+}
+// rain dims and cools the room a little
+function moodLight(g, W, H) {
+  if (MOOD.weather === "rain") { g.fillStyle = "rgba(20,35,60,.16)"; g.fillRect(0, 0, W, H); }
+}
+// tapping a window: fireworks on a clear night, a thunderclap (lightning) when it rains
+let fireworksAt = 0, lightningAt = 0;
+// [x, y as a fraction of the window, start ms, colours]: kept clear of the moon in the upper right
+const FW_SHOTS = [
+  [0.28, 0.36, 0, ["#ff6b6b", "#ffd27a"]], [0.66, 0.58, 600, ["#7cc4ff", "#ffffff"]], [0.4, 0.5, 1200, ["#ff8fd0", "#b49bff"]],
+  [0.2, 0.55, 1900, ["#ffd27a", "#ffffff"]], [0.58, 0.42, 2500, ["#8fe08a", "#ffd27a"]], [0.36, 0.3, 3200, ["#ff6b6b", "#ff8fd0"]],
+];
+const FW_MS = 3200 + 1500 + 50, LT_MS = 1300;
+function redrawScene() {
+  if (!sceneCv) return;
+  SCENE_DRAW[sceneCv.id](sceneCv.getContext("2d"), sceneF);
+}
+function windowTap() { if (MOOD.weather === "rain") launchLightning(); else launchFireworks(); }
+function launchFireworks() {
+  lightningAt = catScareAt = 0;
+  fireworksAt = performance.now();
+  chefReact("fireworks");
+  redrawScene();
+  // with reduced motion the scene isn't animating: show the bursts once, then clear them
+  if (RM.matches) setTimeout(redrawScene, FW_MS + 50);
+}
+function launchLightning() {
+  fireworksAt = 0;
+  lightningAt = catScareAt = performance.now();
+  chefReact("thunder");
+  redrawScene();
+  if (RM.matches) { setTimeout(redrawScene, LT_MS + 50); setTimeout(redrawScene, CAT_SCARE_MS + 50); }
+}
+// how bright the lightning is right now (0 = none): two quick flashes, then a fading afterglow
+function lightningFlash() {
+  if (!lightningAt) return 0;
+  const el = performance.now() - lightningAt;
+  if (el > LT_MS) { lightningAt = 0; return 0; }
+  if (RM.matches) return 0.6;
+  return el < 110 ? 1 : el < 230 ? 0.25 : el < 340 ? 0.85 : el < 700 ? 0.3 * (1 - (el - 340) / 360) : 0;
+}
+// the bolt and the white flash, inside the window
+function drawLightning(g, b) {
+  const fl = lightningFlash();
+  if (!lightningAt) return;
+  const el = performance.now() - lightningAt;
+  if (fl) { g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); g.fillStyle = "rgba(225,232,255," + (0.55 * fl) + ")"; g.fillRect(b.x, b.y, b.w, b.h); g.restore(); }
+  if (el < 480 || RM.matches) {
+    const px = (x, y, c) => { if (b.inside(x, y)) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } };
+    let x = b.x + Math.round(b.w * 0.62);
+    const steps = [2, -3, 2, 3, -2, -3, 2, 1, -2, 3, -1, 2], seg = Math.max(2, Math.round(b.h * 0.06));
+    for (let i = 0, y = b.y; i < steps.length && y < b.y + b.h * 0.8; i++) {
+      for (let j = 0; j < seg; j++, y++) { px(x, y, "#ffffff"); px(x + 1, y, "rgba(200,215,255,.7)"); }
+      x += steps[i];
+    }
+  }
+}
+// the whole room lights up with each flash
+function roomFlash(g, W, H) {
+  const fl = lightningFlash();
+  if (fl) { g.fillStyle = "rgba(200,215,255," + (0.22 * fl) + ")"; g.fillRect(0, 0, W, H); }
+}
+// the lab cat reacts differently: fireworks make it turn to the window, entranced; thunder makes it leap, then cower
+let catScareAt = 0;
+const CAT_SCARE_MS = 2400;
+function catMood() {
+  const now = performance.now();
+  if (catScareAt && now - catScareAt < CAT_SCARE_MS) return { kind: "thunder", t: now - catScareAt };
+  catScareAt = 0;
+  if (fireworksAt) return { kind: "fireworks", t: now - fireworksAt };
+  return null;
+}
+// colour of the firework burst lighting the sky right now (for the cat's eyes)
+function fireworkGlow(t) {
+  let c = null;
+  for (const [, , t0, cols] of FW_SHOTS) if (t >= t0 + 350 && t < t0 + 1500) c = cols[0];
+  return c;
+}
+function drawFireworks(g, b) {
+  if (!fireworksAt) return;
+  const el = performance.now() - fireworksAt;
+  if (el > FW_MS) { fireworksAt = 0; return; }
+  const px = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (b.inside(x, y)) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } };
+  for (const [fx, fy, t0, cols] of FW_SHOTS) {
+    const t = RM.matches ? 700 : el - t0;
+    if (t < 0 || t > 1500) continue;
+    const cx = b.x + b.w * fx, cy = b.y + b.h * fy, floor = b.y + b.h;
+    if (t < 350) {
+      // the shell climbing, with a short fading trail
+      const y = floor - (floor - cy) * (t / 350);
+      px(cx, y, "#ffe9b0"); px(cx, y + 1, "rgba(255,200,120,.6)"); px(cx, y + 2, "rgba(255,160,80,.3)");
+      continue;
+    }
+    // the burst: a quick bright flash, then 18 sparks flying out with short streaks behind them, drooping and fading
+    const k = (t - 350) / 1150, ease = 1 - (1 - k) * (1 - k), R = Math.min(b.w, b.h) * 0.42, r = 2 + ease * R, drop = k * k * 6;
+    const fade = Math.max(0, 1 - k * k);
+    if (k < 0.35) {
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.8);
+      gr.addColorStop(0, "rgba(255,240,200," + (0.4 * (1 - k / 0.35)) + ")"); gr.addColorStop(1, "rgba(255,240,200,0)");
+      g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); g.fillStyle = gr; g.fillRect(cx - R, cy - R, R * 2, R * 2); g.restore();
+    }
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + fx, c = cols[i % 2];
+      for (let s = 0; s < 3; s++) {
+        const rr = r - s * 2;
+        if (rr < 1) break;
+        g.globalAlpha = fade * (1 - s * 0.3);
+        px(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr + drop * (rr / r), s === 0 && k < 0.5 ? "#ffffff" : c);
+      }
+      if (k < 0.55) { g.globalAlpha = fade * 0.8; px(cx + Math.cos(a + 0.17) * r * 0.55, cy + Math.sin(a + 0.17) * r * 0.55 + drop * 0.5, cols[(i + 1) % 2]); }
+    }
+    g.globalAlpha = 1;
+    if (k < 0.12) { px(cx, cy, "#ffffff"); px(cx + 1, cy, "#ffffff"); px(cx, cy + 1, "#ffffff"); px(cx - 1, cy, "#ffffff"); px(cx, cy - 1, "#ffffff"); }
+  }
+}const SCENE_DRAW = { scene: (g, f) => drawScene(g, f), labscene: (g, f) => drawLabScene(g, f), petscene: (g, f) => drawPetScene(g, f) };
 function startScene() {
-  const cv = document.getElementById("scene");
+  const cv = document.getElementById("scene") || document.getElementById("labscene") || document.getElementById("petscene");
   if (cv === sceneCv) return;
   sceneCv = cv; cancelAnimationFrame(sceneRaf);
   if (!cv) return;
   const g = cv.getContext("2d");
+  const draw = SCENE_DRAW[cv.id];
   let last = 0, f = 0;
   const loop = (t) => {
     if (sceneCv !== cv) return;
-    if (t - last > 140) { last = t; f++; drawScene(g, f); }
+    if (t - last > 140) { last = t; f++; draw(g, f); }
     if (!RM.matches && !document.hidden) sceneRaf = requestAnimationFrame(loop);
   };
-  drawScene(g, 0);
+  draw(g, 0);
   if (!RM.matches) sceneRaf = requestAnimationFrame(loop);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && sceneCv) { sceneCv = null; startScene(); } });
 function drawScene(g, f) {
+  sceneF = f;
+  // the home canvas is drawn in 240x120 scene units, SCENE_PX device px each, so the chef sprite can sit at a crisp CHEF_PX per art pixel
   const W = 240, H = 120;
+  g.setTransform(SCENE_PX, 0, 0, SCENE_PX, 0, 0); g.imageSmoothingEnabled = false;
   const R = (x, y, w, hh, c) => { g.fillStyle = c; g.fillRect(x, y, w, hh); };
   const disc = (cx, cy, r, c) => { g.fillStyle = c; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.6) g.fillRect(cx + x, cy + y, 1, 1); };
   R(0, 0, W, H, "#16243a");
-  for (let y = 4; y < 84; y += 6) { R(0, y, W, 1, "#132034"); for (let x = ((y / 6) % 2) * 7; x < W; x += 14) R(x, y - 5, 1, 5, "#132034"); }
-  const wx = 22, wy = 12, ww = 62, wh = 46;
+  for (let y = 4; y < 74; y += 6) { R(0, y, W, 1, "#132034"); for (let x = ((y / 6) % 2) * 7; x < W; x += 14) R(x, y - 5, 1, 5, "#132034"); }
+  const { x: wx, y: wy, w: ww, h: wh } = HOME_WIN;
+  const win = { x: wx, y: wy, w: ww, h: wh, inside: (x, y) => x >= wx && x < wx + ww && y >= wy && y < wy + wh };
   R(wx - 4, wy - 4, ww + 8, wh + 8, "#3c2e22"); R(wx - 3, wy - 3, ww + 6, wh + 6, "#5e4836");
-  for (let y = 0; y < wh; y++) R(wx, wy + y, ww, 1, y < wh * 0.5 ? "#0e1a2c" : y < wh * 0.8 ? "#14243c" : "#1b3050");
-  STARS.forEach(s => { if ((f + s.p) % 7 !== 0) R(wx + 3 + s.x, wy + 3 + s.y, 1, 1, (f + s.p) % 5 === 0 ? "#ffffff" : "#c9d4e6"); });
-  disc(wx + 46, wy + 12, 6, "#F0D9A6"); disc(wx + 49, wy + 10, 5, "#0e1a2c");
+  for (let y = 0; y < wh; y++) R(wx, wy + y, ww, 1, skyBand(y / wh, ["#0e1a2c", "#14243c", "#1b3050"]));
+  if (MOOD.weather === "clear") {
+    STARS.forEach(s => { if ((f + s.p) % 7 !== 0) R(wx + 3 + s.x, wy + 3 + s.y, 1, 1, (f + s.p) % 5 === 0 ? "#ffffff" : "#c9d4e6"); });
+    disc(wx + 46, wy + 12, 6, "#F0D9A6"); disc(wx + 49, wy + 10, 5, "#0e1a2c");
+  }
+  drawWeather(g, f, win);
+  drawFireworks(g, win);
+  drawLightning(g, win);
+  // town silhouette with one lit window
   for (let x = 0; x < ww; x++) { const hg = 6 + ((x * 7) % 11 > 6 ? 4 : 0) + (x > 30 && x < 40 ? 6 : 0); R(wx + x, wy + wh - hg, 1, hg, "#0b1526"); }
   if (f % 20 < 14) R(wx + 34, wy + wh - 9, 2, 2, "#ffd27a");
   R(wx + ww / 2 - 1, wy, 2, wh, "#5e4836"); R(wx, wy + wh / 2 - 1, ww, 2, "#5e4836");
@@ -1629,7 +2263,6 @@ function drawScene(g, f) {
   R(sx + 60, 22, 10, 8, "#5e4836"); R(sx + 61, 23, 8, 2, "#F0D9A6");
   R(sx, 52, 76, 2, "#5e4836");
   [[sx + 8, "#a7b4c2", 12], [sx + 18, "#80634B", 14], [sx + 28, "#a7b4c2", 10]].forEach(([x, c, len]) => { R(x, 54, 1, len, c); R(x - 2, 54 + len, 5, 4, c); });
-  R(sx + 44, 54, 18, 2, "#3c2e22"); disc(sx + 53, 62, 6, "#2a3a4f"); R(sx + 52, 54, 2, 3, "#3c2e22");
   const lx = 118;
   R(lx, 0, 1, 18, "#0a111b");
   const flick = RM.matches ? 0 : (f % 23 === 0 ? -0.05 : 0);
@@ -1637,30 +2270,549 @@ function drawScene(g, f) {
   grd.addColorStop(0, "rgba(255,210,122," + (0.42 + flick) + ")"); grd.addColorStop(0.45, "rgba(255,190,100,.14)"); grd.addColorStop(1, "rgba(255,190,100,0)");
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   R(lx - 8, 18, 17, 2, "#80634B"); R(lx - 9, 20, 19, 3, "#9b7a5c"); R(lx - 10, 23, 21, 1, "#5e4836"); R(lx - 2, 24, 5, 2, "#fff3cf");
-  R(0, 84, W, 5, "#80634B"); R(0, 84, W, 1, "#b08a68"); R(0, 89, W, 1, "#3c2e22"); R(0, 90, W, 30, "#4a3829");
-  for (let x = 0; x < W; x += 40) { R(x, 90, 1, 30, "#3a2b1f"); R(x + 18, 100, 6, 2, "#80634B"); }
-  R(0, 90, W, 1, "#5e4836");
+  // counter (pulled up so there is open floor in front for the little chef to walk on)
+  R(0, 74, W, 5, "#80634B"); R(0, 74, W, 1, "#b08a68"); R(0, 79, W, 1, "#3c2e22"); R(0, 80, W, 12, "#4a3829");
+  for (let x = 0; x < W; x += 40) { R(x, 80, 1, 12, "#3a2b1f"); R(x + 18, 85, 6, 2, "#80634B"); }
+  R(0, 80, W, 1, "#5e4836");
+  // wooden floor
+  R(0, 92, W, 28, "#3a2b20"); R(0, 92, W, 1, "#22180f"); R(0, 93, W, 2, "rgba(0,0,0,.25)");
+  for (let y = 98; y < H; y += 7) R(0, y, W, 1, "#2e2219");
+  for (let y = 92, k = 0; y < H; y += 7, k++) for (let x = (k % 2) * 17; x < W; x += 34) R(x, y + 1, 1, 6, "#2e2219");
   const px = 104;
-  R(px - 2, 82, 30, 2, "#2a2a2a"); R(px, 68, 26, 14, "#5f6b56"); R(px, 68, 26, 2, "#84917A"); R(px - 3, 71, 3, 3, "#3e4639"); R(px + 26, 71, 3, 3, "#3e4639");
-  R(px + 2, 66, 22, 2, "#84917A"); R(px + 11, 63, 4, 3, "#3e4639"); R(px + 2, 74, 22, 1, "rgba(0,0,0,.2)");
+  R(px - 2, 72, 30, 2, "#2a2a2a"); R(px, 58, 26, 14, "#5f6b56"); R(px, 58, 26, 2, "#84917A"); R(px - 3, 61, 3, 3, "#3e4639"); R(px + 26, 61, 3, 3, "#3e4639");
+  R(px + 2, 56, 22, 2, "#84917A"); R(px + 11, 53, 4, 3, "#3e4639"); R(px + 2, 64, 22, 1, "rgba(0,0,0,.2)");
   for (let i = 0; i < 6; i++) {
-    const t = (f + i * 4) % 24, sy = 61 - t, sxp = px + 8 + i * 2 + Math.round(Math.sin((t + i) / 3) * 2);
+    const t = (f + i * 4) % 24, sy = 51 - t, sxp = px + 8 + i * 2 + Math.round(Math.sin((t + i) / 3) * 2);
     if (t < 20) { g.fillStyle = "rgba(247,238,220," + (0.55 - t / 40) + ")"; g.fillRect(sxp, sy, 2, 2); }
   }
-  R(52, 81, 34, 3, "#b08a68"); R(52, 81, 34, 1, "#c9a47e"); R(58, 78, 6, 3, "#c8564b"); R(59, 77, 2, 1, "#84917A"); R(68, 79, 10, 2, "#ffd27a"); R(80, 76, 3, 5, "#F7EEDC");
-  R(30, 75, 8, 9, "#F0D9A6"); R(38, 77, 2, 4, "#F0D9A6"); R(31, 75, 6, 1, "#5e4836");
-  R(140, 80, 16, 4, "#F7EEDC"); R(141, 81, 10, 1, "#80634B"); R(141, 82, 7, 1, "#80634B");
-  const cx = 186;
-  R(cx, 76, 22, 8, "#c98a3f"); R(cx + 2, 74, 18, 2, "#c98a3f"); R(cx + 18, 72, 8, 8, "#c98a3f"); R(cx + 18, 70, 2, 2, "#c98a3f"); R(cx + 24, 70, 2, 2, "#c98a3f");
-  R(cx + 20, 75, 2, 1, "#5e4836"); R(cx + 23, 75, 2, 1, "#5e4836");
-  R(cx + 4, 76, 2, 6, "#a96f2f"); R(cx + 9, 76, 2, 6, "#a96f2f"); R(cx + 14, 76, 2, 6, "#a96f2f");
-  R(cx - 4, 80, 6, 3, "#c98a3f"); R(cx - 6, 78, 3, 3, "#c98a3f");
-  if (!RM.matches && f % 30 < 15) { R(cx + 27, 66, 3, 1, "#a7b4c2"); R(cx + 29, 64, 1, 1, "#a7b4c2"); R(cx + 27, 62, 3, 1, "#a7b4c2"); }
+  R(52, 71, 34, 3, "#b08a68"); R(52, 71, 34, 1, "#c9a47e"); R(58, 68, 6, 3, "#c8564b"); R(59, 67, 2, 1, "#84917A"); R(68, 69, 10, 2, "#ffd27a"); R(80, 66, 3, 5, "#F7EEDC");
+  R(30, 65, 8, 9, "#F0D9A6"); R(38, 67, 2, 4, "#F0D9A6"); R(31, 65, 6, 1, "#5e4836");
+  R(140, 70, 16, 4, "#F7EEDC"); R(141, 71, 10, 1, "#80634B"); R(141, 72, 7, 1, "#80634B");
+  moodLight(g, W, H);
+  drawChef(g, R, f);
+  roomFlash(g, W, H);
   const vg = g.createLinearGradient(0, 0, 0, H);
   vg.addColorStop(0.7, "rgba(10,17,27,0)"); vg.addColorStop(1, "rgba(10,17,27,.55)");
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
 }
-(() => {
+
+/* ---------------- the little chef (artwork: icons/chef-sprites.png, cut from the owner's own chef.jpeg sheet)
+   frames sit in 32x44 boxes, feet on the box's bottom row: 0 front (spoon), 1 walking right (pan), 2 back, 3 walking left (bowl).
+   Rows 0-13 of every box hold the hat, so it can lift; under it: usually a tiny mouse cook, now and then bunny ears. ---------------- */
+const CHEF_FEET = 99, CHEF_BOX_W = 32, CHEF_BOX_H = 44, CHEF_HAT_ROWS = 14;
+// the home canvas is 720x360 (3 device px per scene unit); she is drawn at 4 device px per art pixel (about 1.33x)
+const SCENE_PX = 3, CHEF_PX = 4, CHEF_U = CHEF_PX / SCENE_PX, CHEF_H = 39 * CHEF_U, CHEF_HEAD = 12;
+// column of each frame's head/body centre inside its box, so switching poses doesn't make her jump sideways
+const CHEF_FRAMES = { front: { i: 0, c: 12.5 }, right: { i: 1, c: 11.5 }, back: { i: 2, c: 16 }, left: { i: 3, c: 17.5 } };
+let hatOpenAt = 0, hatSurprise = "mouse", sceneF = 0, chefT = 0, chefLastF = -1, chefX = 100;
+const HAT_MS = 3600;
+const chefImg = new Image();
+chefImg.src = "icons/chef-sprites.png";
+chefImg.onload = () => { if (sceneCv && sceneCv.id !== "labscene") redrawScene(); };
+// stroll plan: the pot (back view, stirring), the cutting board, the tea mug, then around again
+const CHEF_PATH = (() => {
+  const POT = 105;
+  const stops = [[POT, 26, "pot"], [140, 16], [46, 20], [70, 12]];
+  const out = []; let x = stops[stops.length - 1][0];
+  for (const [to, wait, what] of stops) {
+    while (x !== to) { const d = to > x ? 1 : -1; x += d; out.push([x, d, ""]); }
+    for (let i = 0; i < wait; i++) out.push([x, 0, what || ""]);
+  }
+  return out;
+})();
+// window events: on fireworks she hurries to the window (by the tea mug, so she can pick up her stroll from there) and
+// watches with hearts floating up; on thunder she jumps where she stands with a "!"
+const WATCH_X = 46, CHEF_RUN = 4;
+let chefEvent = null;   // { kind: "fireworks" | "thunder", x, dir, arrivedAt, start }
+function chefReact(kind) {
+  if (!sceneCv || sceneCv.id !== "scene") return;
+  chefEvent = { kind, x: chefX, dir: 0, arrivedAt: 0, start: performance.now() };
+}
+// where she is this frame, stepping the stroll or the current event; returns [x, dir, what]
+function chefStep(f, open) {
+  const now = performance.now(), tick = f !== chefLastF;
+  if (tick) chefLastF = f;
+  const e = chefEvent;
+  if (e && e.kind === "fireworks") {
+    if (e.x !== WATCH_X) {
+      if (RM.matches) e.x = WATCH_X;
+      else if (tick) { e.dir = Math.sign(WATCH_X - e.x); e.x = Math.abs(WATCH_X - e.x) <= CHEF_RUN ? WATCH_X : e.x + CHEF_RUN * e.dir; }
+    }
+    if (e.x === WATCH_X && !e.arrivedAt) e.arrivedAt = now;
+    if (!(e.arrivedAt && !fireworksAt && now - e.arrivedAt > 2500)) return e.x === WATCH_X ? [e.x, 0, "watch"] : [e.x, e.dir, ""];
+  } else if (e && e.kind === "thunder") {
+    if (now - e.start < 1400) return [e.x, 0, "startle"];
+  }
+  if (e) {
+    // event over: carry on strolling from the nearest point of the plan
+    let best = 0; CHEF_PATH.forEach(([x], i) => { if (Math.abs(x - e.x) < Math.abs(CHEF_PATH[best][0] - e.x)) best = i; });
+    chefT = best; chefEvent = null;
+  }
+  if (tick && !open && !RM.matches) chefT = (chefT + 1) % CHEF_PATH.length;
+  return CHEF_PATH[chefT];
+}
+function drawChef(g, R, f) {
+  const el = performance.now() - hatOpenAt;
+  const open = hatOpenAt && el < HAT_MS;
+  const [cx, dir, what] = chefStep(f, open);
+  chefX = cx;
+  const walking = dir !== 0 && !open;
+  const k = CHEF_PX;
+  if (!chefImg.complete || !chefImg.naturalWidth) return;
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+  const fr = CHEF_FRAMES[open ? "front" : walking ? (dir > 0 ? "right" : "left") : (what === "pot" || what === "watch") ? "back" : "front"];
+  const startleT = what === "startle" ? performance.now() - chefEvent.start : -1;
+  const bob = (walking && f % 4 < 2 ? 1 : 0) + (startleT >= 0 && startleT < 320 ? Math.round(5 * Math.sin(Math.PI * startleT / 320)) : 0);
+  const lift = !open ? 0 : (el < 160 || el > HAT_MS - 260) ? 3 : 9;   // in art pixels
+  const sx = fr.i * CHEF_BOX_W;
+  const dx = Math.round(SCENE_PX * (cx + CHEF_HEAD) - fr.c * k), dy = SCENE_PX * CHEF_FEET - CHEF_BOX_H * k - bob * k;
+  // soft shadow on the floor
+  g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(SCENE_PX * (cx + CHEF_HEAD - 9), SCENE_PX * CHEF_FEET, SCENE_PX * 18, SCENE_PX * 2);
+  // body first, then (if tapped) the surprise, then the hat on top, lifted
+  g.drawImage(chefImg, sx, CHEF_HAT_ROWS, CHEF_BOX_W, CHEF_BOX_H - CHEF_HAT_ROWS, dx, dy + CHEF_HAT_ROWS * k, CHEF_BOX_W * k, (CHEF_BOX_H - CHEF_HAT_ROWS) * k);
+  if (lift > 3) {
+    // drawn in the frame's art-pixel grid: head centre at column fr.c, head top at row CHEF_HAT_ROWS
+    g.setTransform(k, 0, 0, k, dx, dy);
+    const ox = fr.c - 9.5, oy = CHEF_HAT_ROWS - 9, wob = f % 4 < 2 ? 0 : 1, K = "#2a1c24";
+    const P = (c, y, w, hh, col) => { g.fillStyle = col; g.fillRect(ox + c, oy + y, w, hh); };
+    if (hatSurprise === "bunny") {
+      const ear = (c, tilt) => { P(c - 1 + tilt, wob, 4, 9, K); P(c + tilt, 1 + wob, 2, 8, "#fbf7f0"); P(c + tilt, 2 + wob, 1, 6, "#f4a6c6"); };
+      ear(5, f % 8 < 4 ? 0 : -1); ear(13, 0);
+    } else {
+      const M = "#a7b4c2";
+      P(5, 3 + wob, 4, 4, K); P(11, 3 + wob, 4, 4, K); P(7, 4 + wob, 6, 5, K);
+      P(6, 4 + wob, 2, 2, M); P(12, 4 + wob, 2, 2, M); P(8, 5 + wob, 4, 4, M); P(6, 4 + wob, 1, 1, "#f4a6a6"); P(13, 4 + wob, 1, 1, "#f4a6a6");
+      P(8, 6 + wob, 1, 1, "#3a2430"); P(11, 6 + wob, 1, 1, "#3a2430"); P(9, 7 + wob, 2, 1, "#f4a6a6");
+      P(4, 7 + wob, 3, 1, "#dfe5ec"); P(13, 7 + wob, 3, 1, "#dfe5ec");
+      // its own teeny chef hat
+      P(8, 1 + wob, 4, 3, K); P(9, 2 + wob, 2, 2, "#fbf7f0");
+    }
+    if (f % 6 < 3) { P(18, 2, 1, 1, "#ffd27a"); P(17, 3, 3, 1, "#ffd27a"); P(18, 4, 1, 1, "#ffd27a"); }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  g.drawImage(chefImg, sx, 0, CHEF_BOX_W, CHEF_HAT_ROWS, dx, dy - lift * k, CHEF_BOX_W * k, CHEF_HAT_ROWS * k);
+  g.restore();
+  // above her head (scene units): hearts while she watches fireworks, a "!" when the thunder startles her
+  const hx = cx + CHEF_HEAD, hTop = Math.floor(CHEF_FEET - CHEF_H - bob * CHEF_U);
+  if (what === "watch") {
+    const HEART = [".x.x.", "xxxxx", "xxxxx", ".xxx.", "..x.."];
+    for (let i = 0; i < 3; i++) {
+      const t = (f + i * 5) % 15, x0 = Math.round(hx - 9 + i * 6 + Math.sin((f + i * 3) / 2)), y0 = Math.round(hTop - 4 - t);
+      g.globalAlpha = Math.max(0, 1 - t / 15);
+      HEART.forEach((row, y) => [...row].forEach((c, x) => { if (c === "x") R(x0 + x, y0 + y, 1, 1, y === 1 && x === 1 ? "#ffd1e4" : "#ff6fa8"); }));
+      g.globalAlpha = 1;
+    }
+  } else if (what === "startle") {
+    R(hx + 6, hTop - 10, 2, 6, "#ffd27a"); R(hx + 6, hTop - 3, 2, 2, "#ffd27a");
+  }
+}
+function tapChefHat() {
+  if (!(hatOpenAt && performance.now() - hatOpenAt < HAT_MS)) hatSurprise = Math.random() < 0.25 ? "bunny" : "mouse";
+  hatOpenAt = performance.now();
+  const redraw = () => { if (sceneCv && sceneCv.id === "scene") drawScene(sceneCv.getContext("2d"), sceneF); };
+  redraw(); setTimeout(redraw, 200); setTimeout(redraw, HAT_MS - 200); setTimeout(redraw, HAT_MS + 50);
+}
+// tapping the scene: her head lifts the hat, the window sets off fireworks (or thunder in the rain)
+// (the canvas is object-fit: cover, so map the tap back into scene units)
+function sceneTap(e) {
+  const cv = e.currentTarget.querySelector("canvas"); if (!cv) return;
+  const r = cv.getBoundingClientRect(), s = Math.max(r.width / 240, r.height / 120);
+  const ux = (e.clientX - r.left - (r.width - 240 * s) / 2) / s, uy = (e.clientY - r.top - (r.height - 120 * s) / 2) / s;
+  const top = CHEF_FEET - CHEF_H, w = HOME_WIN;
+  if (ux >= chefX + CHEF_HEAD - 14 && ux <= chefX + CHEF_HEAD + 14 && uy >= top - 4 && uy <= top + 30) tapChefHat();
+  else if (ux >= w.x - 4 && ux <= w.x + w.w + 4 && uy >= w.y - 4 && uy <= w.y + w.h + 4) windowTap();
+}
+
+/* ---------------- pixel lab scene, lit warm yellow: hanging lamp, moonlit arch, glowing jar shelves, bubbling cauldron ---------------- */
+const EMBERS = ["#ffa94d", "#ff9a3c", "#ffd27a", "#f2a27a"];
+function drawLabScene(g, f) {
+  const W = g.canvas.width, H = 120;
+  // phones get a narrower canvas so the whole room (window included) fits the same 4:3 frame the home scene uses
+  const L = W < 200
+    ? { wx: 8, sx: 100, shelfW: 56, nb: 4, bk: -4, torch: 66, cx: 84, kx: 124 }
+    : { wx: 18, sx: 150, shelfW: 80, nb: 5, bk: 0, torch: 88, cx: 118, kx: 196 };
+  const R = (x, y, w, hh, c) => { g.fillStyle = c; g.fillRect(x, y, w, hh); };
+  const disc = (cx, cy, r, c) => { g.fillStyle = c; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.6) g.fillRect(cx + x, cy + y, 1, 1); };
+  const glow = (x, y, r, rgb, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(" + rgb + "," + a + ")"); gr.addColorStop(1, "rgba(" + rgb + ",0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  sceneF = f;
+  // stone wall
+  R(0, 0, W, H, "#1c2638");
+  for (let y = 5; y < 86; y += 7) { R(0, y, W, 1, "#151d2c"); for (let x = ((y / 7) % 2) * 9; x < W; x += 18) R(x, y - 6, 1, 6, "#151d2c"); }
+  // arched window with the moon: drawn row by row so the arch, glass and sill line up exactly (all inside the canvas)
+  const wx = L.wx, ww = 50, wr = ww / 2, wcx = wx + wr, wtop = 6, wcy = wtop + wr, sill = 62;
+  const half = (y, r) => y < wcy ? Math.floor(Math.sqrt(Math.max(0, r * r - (wcy - y) * (wcy - y)))) : r;
+  for (let y = wtop - 3; y < sill; y++) { const hw = half(y, wr + 3); R(wcx - hw, y, hw * 2, 1, "#3a4a63"); }
+  for (let y = wtop; y < sill; y++) { const hw = half(y, wr); R(wcx - hw, y, hw * 2, 1, skyBand((y - wtop) / (sill - wtop), ["#0e1a2c", "#14243c", "#1b3050"])); }
+  const inWin = (x, y) => y >= wtop && y < sill && Math.abs(x + 0.5 - wcx) < half(y, wr);
+  const mx = wcx + 9, my = wtop + 15;
+  if (MOOD.weather === "clear") {
+    STARS.forEach(s => { const sx = wx + 3 + (s.x % (ww - 6)), sy = wtop + 3 + s.y;
+      if ((f + s.p) % 6 !== 0 && sy < sill - 6 && Math.abs(sx - wcx) < half(sy, wr) - 2) R(sx, sy, 1, 1, (f + s.p) % 4 === 0 ? "#ffffff" : "#f3dfb0"); });
+    glow(mx, my, 14, "240,217,166", 0.3);
+    disc(mx, my, 6, "#F7EEDC"); R(mx - 3, my - 2, 2, 2, "#e6d8bb"); R(mx + 2, my + 3, 2, 1, "#e6d8bb");
+  }
+  const win = { x: wx, y: wtop, w: ww, h: sill - wtop, inside: inWin };
+  drawWeather(g, f, win);
+  drawFireworks(g, win);
+  drawLightning(g, win);
+  R(wcx - 1, wtop, 2, sill - wtop, "#3a4a63"); R(wx, wcy + 6, ww, 2, "#3a4a63");
+  R(wx - 6, sill, ww + 12, 3, "#4a5d78"); R(wx - 6, sill, ww + 12, 1, "#6a7f9c");
+  // wall torch between the window and the cauldron: an orange flickering flame, the room's main light
+  const tx = L.torch, ty = 6, fl3 = f % 3;
+  glow(tx + 1, 34 + ty, 34, "255,140,50", 0.26 + 0.04 * Math.sin(f / 2));
+  R(tx - 3, 44 + ty, 9, 2, "#3c2e22"); R(tx - 1, 46 + ty, 5, 2, "#3c2e22");
+  R(tx - 1, 37 + ty, 5, 8, "#6b4a30"); R(tx - 1, 37 + ty, 1, 8, "#6a7f9c"); R(tx - 2, 36 + ty, 7, 2, "#3a4a63");
+  R(tx - 1, 32 + ty - (fl3 === 1 ? 1 : 0), 5, 4, "#ff7a2e"); R(tx, 29 + ty - fl3 % 2, 3, 4, "#ff9a3c"); R(tx + (fl3 === 2 ? 1 : 0), 27 + ty - fl3 % 2, 2, 3, "#ffa94d"); R(tx + 1, 33 + ty, 1, 2, "#ffe2a8");
+  // potion shelves
+  const sx = L.sx;
+  R(sx, 32, L.shelfW, 3, "#5a4636"); R(sx, 32, L.shelfW, 1, "#7d6250"); R(sx + 4, 35, 2, 4, "#3c2e22"); R(sx + L.shelfW - 6, 35, 2, 4, "#3c2e22");
+  const pulse = (i) => 0.12 + 0.06 * Math.sin((f + i * 5) / 4);
+  const bottles = [
+    [sx + 7, 32, 6, 7, "#f2a27a", "242,162,122"], [sx + 20, 32, 5, 9, "#ff9a3c", "255,190,120"], [sx + 32, 32, 7, 6, "#ffa94d", "255,169,77"],
+    [sx + 47, 32, 5, 8, "#ffd27a", "255,210,122"], [sx + 61, 32, 6, 6, "#c98a3f", "201,138,63"],
+  ].slice(0, L.nb);
+  // second shelf below
+  R(sx, 50, L.shelfW, 3, "#5a4636"); R(sx, 50, L.shelfW, 1, "#7d6250"); R(sx + 4, 53, 2, 4, "#3c2e22"); R(sx + L.shelfW - 6, 53, 2, 4, "#3c2e22");
+  bottles.push(...[
+    [sx + 9, 50, 6, 7, "#ffa94d", "255,169,77"], [sx + 23, 50, 5, 5, "#ffd27a", "255,210,122"],
+    [sx + 36, 50, 5, 8, "#ff9a3c", "255,190,120"], [sx + 52, 50, 7, 6, "#f2a27a", "242,162,122"],
+  ].slice(0, L.nb - 1));
+  bottles.forEach(([x, base, w, hh, c, rgb], i) => {
+    glow(x + w / 2, base - hh / 2, w + 6, rgb, pulse(i));
+    R(x, base - hh, w, hh, "#2a3850"); R(x + 1, base - hh + Math.ceil(hh * 0.35), w - 2, Math.floor(hh * 0.65) - 1, c);
+    R(x + 1, base - hh + Math.ceil(hh * 0.35), 1, Math.floor(hh * 0.65) - 1, "rgba(255,255,255,.45)");
+    R(x + Math.floor(w / 2) - 1, base - hh - 3, 3, 3, "#2a3850"); R(x + Math.floor(w / 2) - 1, base - hh - 4, 3, 1, "#80634B");
+  });
+  // floor
+  R(0, 88, W, 32, "#141c29");
+  for (let x = 0; x < W; x += 16) R(x, 88, 1, 32, "#0f1520");
+  R(0, 88, W, 1, "#2a3850"); R(0, 100, W, 1, "#0f1520");
+  // spellbook on a stand (kept inside the centre crop phones see; the page title floats above it)
+  const bk = L.bk;
+  R(bk + 36, 74, 2, 14, "#3c2e22"); R(bk + 30, 86, 14, 2, "#3c2e22");
+  R(bk + 24, 70, 26, 5, "#7a3b2a"); R(bk + 25, 68, 11, 3, "#F7EEDC"); R(bk + 38, 68, 11, 3, "#F7EEDC"); R(bk + 36, 68, 2, 4, "#7a3b2a");
+  R(bk + 27, 69, 7, 1, "#ffa94d"); R(bk + 40, 69, 6, 1, "#ffa94d");
+  glow(bk + 37, 64, 12, "255,169,77", 0.16);
+  // cauldron over the fire
+  const cx = L.cx, cy = 82;
+  glow(cx, cy - 10, 34, "255,140,50", 0.16 + 0.04 * Math.sin(f / 2));
+  for (let i = 0; i < 5; i++) { const fh = 3 + ((f + i * 2) % 4); R(cx - 12 + i * 5, cy + 8 - fh, 3, fh, i % 2 ? "#ffd27a" : "#ff9b4a"); }
+  R(cx - 16, cy + 8, 32, 2, "#3c2e22"); R(cx - 14, cy + 6, 3, 4, "#3c2e22"); R(cx + 11, cy + 6, 3, 4, "#3c2e22");
+  R(cx - 18, cy - 14, 36, 3, "#4d4038"); R(cx - 18, cy - 14, 36, 1, "#6e5c4e");
+  R(cx - 17, cy - 11, 34, 6, "#2e2520"); R(cx - 16, cy - 5, 32, 5, "#2e2520"); R(cx - 14, cy, 28, 3, "#2e2520"); R(cx - 11, cy + 3, 22, 2, "#2e2520");
+  R(cx - 14, cy - 10, 2, 8, "#40352d");
+  R(cx - 16, cy - 15, 32, 2, "#ff9a3c"); R(cx - 12, cy - 16, 6, 1, "#ffd29a"); R(cx + 4, cy - 16, 5, 1, "#ffd29a");
+  // bubbles popping, then a few embers drifting up
+  for (let i = 0; i < 4; i++) {
+    const t = (f + i * 7) % 28, bx = cx - 10 + ((i * 7) % 20) + Math.round(Math.sin((t + i * 2) / 3) * 2), by = cy - 17 - t;
+    if (t < 6) R(bx, cy - 17 - t / 2, 2, 2, "#ffd29a");
+    else if (t < 22) { g.globalAlpha = 1 - (t - 6) / 18; R(bx, by, 1, 1, EMBERS[i % EMBERS.length]); g.globalAlpha = 1; }
+  }
+  // a little black cat: sits and watches the brew, now and then stretches, curls up for a nap, then stretches awake again
+  const kx = L.kx, CAT = "#120c07", ph = f % 230;
+  // window events: fireworks → it turns to the window, sits up tall, eyes lit with the colours, tail swishing, a little sparkle;
+  // thunder → it leaps up arched and puffed with a "!", then crouches flat with ears back, trembling
+  const cm = catMood();
+  const pose = cm ? (cm.kind === "fireworks" ? "awe" : cm.t < 1100 ? "scared" : "cower")
+    : ph < 120 ? "sit" : ph < 138 ? "stretch" : ph < 214 ? "sleep" : "stretch";
+  if (pose === "awe") {
+    // mirrored sit: head on the left, tipped up toward the window
+    const eye = fireworkGlow(cm.t) || "#ffd27a", sw = f % 4 < 2 ? 0 : 2;
+    R(kx + 2, 88, 18, 1, "rgba(0,0,0,.35)");
+    R(kx + 4, 80, 14, 8, CAT); R(kx + 2, 76, 6, 5, CAT); R(kx, 70, 8, 8, CAT); R(kx, 68, 2, 2, CAT); R(kx + 6, 68, 2, 2, CAT);
+    R(kx + 1, 73, 2, 2, eye); R(kx + 5, 73, 2, 2, eye); R(kx + 1, 73, 1, 1, "#ffffff"); R(kx + 5, 73, 1, 1, "#ffffff");
+    R(kx + 17, 84, 5, 2, CAT); R(kx + 21, 77 - sw, 2, 8 + sw, CAT); R(kx + 20, 76 - sw, 2, 2, CAT);
+    if (f % 6 < 4) { const sp = eye; R(kx + 3, 62, 1, 3, sp); R(kx + 2, 63, 3, 1, sp); }
+  } else if (pose === "cower") {
+    // flat to the floor, ears back, shaking a little
+    const sh = RM.matches ? 0 : (f % 2 ? 1 : 0);
+    R(kx + 1, 88, 20, 1, "rgba(0,0,0,.35)");
+    R(kx + sh, 83, 17, 5, CAT); R(kx + 13 + sh, 80, 8, 7, CAT); R(kx + 12 + sh, 80, 3, 1, CAT); R(kx + 19 + sh, 80, 3, 1, CAT);
+    R(kx + 15 + sh, 83, 2, 1, "#ffd27a"); R(kx + 18 + sh, 83, 2, 1, "#ffd27a");
+    R(kx - 4 + sh, 86, 5, 2, CAT);
+  } else if (pose === "scared") {
+    const sc = cm.t;
+    const j = RM.matches ? 3 : sc < 360 ? Math.round(7 * Math.sin(Math.PI * sc / 360)) : 0;
+    R(kx + 1, 88, 18, 1, "rgba(0,0,0,.35)");
+    R(kx + 1, 79 - j, 13, 5, CAT); R(kx + 3, 76 - j, 9, 3, CAT); R(kx + 5, 75 - j, 5, 1, CAT);
+    R(kx + 4, 74 - j, 1, 1, CAT); R(kx + 7, 73 - j, 1, 2, CAT); R(kx + 10, 74 - j, 1, 1, CAT);
+    R(kx + 1, 84 - j, 2, 4, CAT); R(kx + 5, 84 - j, 2, 4, CAT); R(kx + 9, 84 - j, 2, 4, CAT); R(kx + 12, 84 - j, 2, 4, CAT);
+    R(kx + 12, 73 - j, 8, 8, CAT); R(kx + 12, 71 - j, 2, 2, CAT); R(kx + 18, 71 - j, 2, 2, CAT);
+    R(kx + 14, 75 - j, 2, 2, "#ffd27a"); R(kx + 17, 75 - j, 2, 2, "#ffd27a");
+    R(kx - 3, 69 - j, 4, 11, CAT); R(kx - 4, 67 - j, 2, 3, CAT); R(kx - 1, 66 - j, 2, 3, CAT);
+    R(kx + 22, 62 - j, 2, 6, "#ffd27a"); R(kx + 22, 69 - j, 2, 2, "#ffd27a");
+  } else if (pose === "sit") {
+    R(kx, 80, 14, 8, CAT); R(kx + 10, 74, 8, 8, CAT); R(kx + 10, 72, 2, 2, CAT); R(kx + 16, 72, 2, 2, CAT);
+    R(kx - 4, 84, 5, 2, CAT); R(kx - 6, 80, 2, 5, CAT);
+    if (f % 26 < 23) { R(kx + 12, 77, 1, 1, "#ffd27a"); R(kx + 15, 77, 1, 1, "#ffd27a"); }
+  } else if (pose === "stretch") {
+    // bottom up, front paws reaching forward, a big yawn
+    R(kx, 77, 9, 7, CAT); R(kx + 6, 81, 9, 5, CAT); R(kx + 12, 86, 9, 2, CAT);
+    R(kx + 1, 84, 3, 4, CAT); R(kx + 6, 84, 2, 4, CAT);
+    R(kx + 15, 79, 8, 7, CAT); R(kx + 15, 77, 2, 2, CAT); R(kx + 21, 77, 2, 2, CAT);
+    R(kx - 1, 71, 2, 7, CAT); R(kx - 3, 69, 3, 2, CAT);
+    R(kx + 17, 82, 2, 1, "#3a4a63"); R(kx + 20, 82, 2, 1, "#3a4a63"); R(kx + 18, 84, 3, 1, "#f2a27a");
+  } else {
+    // curled up asleep, tail wrapped round, little z's drifting up
+    R(kx + 2, 82, 15, 6, CAT); R(kx + 4, 80, 10, 2, CAT); R(kx + 12, 80, 8, 8, CAT);
+    R(kx + 12, 78, 2, 2, CAT); R(kx + 18, 78, 2, 2, CAT); R(kx + 1, 86, 17, 2, CAT); R(kx, 84, 2, 3, CAT);
+    R(kx + 13, 83, 2, 1, "#3a4a63"); R(kx + 17, 83, 2, 1, "#3a4a63");
+    const z = (x, y, a) => { g.globalAlpha = a; R(x, y, 3, 1, "#ffa94d"); R(x + 1, y + 1, 1, 1, "#ffa94d"); R(x, y + 2, 3, 1, "#ffa94d"); g.globalAlpha = 1; };
+    for (let i = 0; i < 2; i++) { const t = (f + i * 9) % 18; z(kx + 20 + Math.floor(t / 4), 76 - t, 1 - t / 20); }
+  }
+  moodLight(g, W, H);
+  roomFlash(g, W, H);
+  const vg = g.createLinearGradient(0, 0, 0, H);
+  vg.addColorStop(0.72, "rgba(8,12,20,0)"); vg.addColorStop(1, "rgba(8,12,20,.6)");
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+}
+/* ---------------- tasks page: a little living room where the girl and the black cat live together ----------------
+   Art: icons/life-sprites.png, cut from the owner's LIFE GIRL2 sheet (the empty deck chair comes from LIFE GIRL).
+   Lamp on (the default): one ~56 s loop (frames of 140 ms) — she walks in → waves at the cat, which pads over for a
+   cuddle (hearts) → looks out of the window while the cat eats, then sits watching her → watches the cat play with a
+   ball of yarn on her left (hearts) → walks back. The cat never sleeps while the lamp is on. Her toy bunny sits on the
+   deck chair. Tap the floor lamp to switch it off: the room goes dark and she sleeps in the deck chair hugging the bunny,
+   with the cat asleep on the floor at its foot. Tap again to wake them. */
+// the canvas is PET_H tall; the floor layer (furniture, the chef, the cat) is drawn in its own 72-unit-tall coordinates
+// shifted down by PET_OFF, with the wall (window, picture, shelf) behind it filling the space above
+// PET_FLOOR = the floor layer's height: extra floor below their feet lifts the whole room up off the tab bar
+const PET_H = 108, PET_OFF = 24, PET_FEET = 64, PET_FLOOR = 84, PET_LOOP = 400;
+// the room is 240 units wide on phones; wider screens get a wider room (the furniture and the pair stay centred)
+// so the chef and the cat don't blow up to giant size
+// px per scene unit on screen: phones show about 200 units across (the lamp and the plant may be cut off at the edges);
+// wider screens grow it a little, up to a cap, and get a wider room so the pair stays a sensible size
+// the bulletin board on the wall (in the 240-unit room's wall coordinates)
+const PET_BOARD = { x: 164, y: 30, w: 42, h: 28 };
+let petBoardHover = false;
+let petLampHover = false;
+// what a pointer on the room canvas is over: "board", "lamp" or null (wall coordinates; the lamp sits on the floor layer)
+function petHit(e) {
+  const cv = e.currentTarget, r = cv.getBoundingClientRect(), fw = cv.width / SCENE_PX, s = r.width / fw;
+  const x = (e.clientX - r.left) / s - Math.round((fw - 240) / 2), y = (e.clientY - r.top) / s, B = PET_BOARD;
+  if (x >= B.x - 3 && x <= B.x + B.w + 3 && y >= B.y - 3 && y <= B.y + B.h + 3) return "board";
+  if (x >= PET_LAMP_X - 4 && x <= PET_LAMP_X + 20 && y >= PET_OFF + 11 && y <= PET_OFF + 67) return "lamp";
+  return null;
+}
+function petTap(e) {
+  const hit = petHit(e);
+  if (hit === "board") go("board");
+  else if (hit === "lamp") {
+    petLampOn = !petLampOn;
+    lsSet("tka-lamp", petLampOn ? "on" : "off");
+    petLoopAt = sceneF;   // lights back on: the day starts over from the top
+    redrawScene();
+  }
+}
+function petHover(e) {
+  const hit = petHit(e), b = hit === "board", l = hit === "lamp";
+  if (b !== petBoardHover || l !== petLampHover) { petBoardHover = b; petLampHover = l; e.currentTarget.style.cursor = hit ? "pointer" : ""; redrawScene(); }
+}const petScale = () => NARROW.matches ? window.innerWidth / 200 : Math.min(3.4, Math.max(3, window.innerWidth / 320));
+const petW = () => Math.ceil(window.innerWidth / petScale());
+// the girl's poses in icons/life-sprites.png: [x, y, w, h] in sheet pixels (all drawn feet-down on the floor line).
+// The AI art has no clean pixel grid, so these are cut at full resolution, shrunk smoothly, and drawn smoothly at
+// LIFE_U scene units per sheet pixel; the empty chair (from the other sheet) and the bunny get their own scales.
+// "side" faces right (mirrored when she walks left).
+const LIFE = { nap: [0, 0, 202, 179], chair: [204, 87, 108, 92], wave: [314, 15, 100, 164], side: [416, 19, 82, 160], back: [500, 19, 92, 160], front: [594, 19, 93, 160], bunny: [689, 115, 40, 64], chair2: [733, 10, 200, 169] };
+// the deck chair (empty: the owner's CHAIR art; napping: from LIFE GIRL2) is drawn a little smaller than life and sunk 4 units
+// into the floor so it sits in front of the lamp pole
+// both chair images share the same scale and spot (their outlines line up), so switching the lamp doesn't make the chair jump
+// awake and napping she's drawn the same size (the napping art draws her ~13% smaller, so the chair images get a bigger scale)
+const LIFE_U = 0.24, LIFE_NAP_U = 0.275, LIFE_CHAIR_U = 0.275, LIFE_BUNNY_U = 0.27, CHAIR_SINK = 20;   // the chair's front reaches the bottom edge (the tab bar)
+const lifeImg = new Image();
+// ?v= changes whenever the sheet is re-cut, so a cached older sheet (wrong layout) is never used
+lifeImg.src = "icons/life-sprites.png?v=5";
+lifeImg.onload = () => { if (sceneCv && sceneCv.id === "petscene") redrawScene(); };
+const PET_CHAIR_X = 18, PET_LAMP_X = 49;   // lamp pole just right of the chair's middle, the chair in front of it   // the chair on the left, the lamp just behind its foot (both inside what a phone shows)
+// the chair / bunny art is lit like a bright day; these night tints (painted over the art only) settle them into the dim room
+const PET_TINT = { chair2: "rgba(22,34,62,.34)", nap: "rgba(22,34,62,.22)", bunny: "rgba(22,34,62,.26)" };
+const lifeTinted = {};
+function lifeSrc(name) {
+  if (!PET_TINT[name]) return null;
+  if (lifeTinted[name]) return lifeTinted[name];
+  const [sx, sy, sw, sh] = LIFE[name], c = document.createElement("canvas"), x = c.getContext("2d");
+  c.width = sw; c.height = sh;
+  x.drawImage(lifeImg, sx, sy, sw, sh, 0, 0, sw, sh);
+  x.globalCompositeOperation = "source-atop"; x.fillStyle = PET_TINT[name]; x.fillRect(0, 0, sw, sh);
+  return (lifeTinted[name] = c);
+}
+// the floor lamp is a switch (remembered on this device): off = lights out, she sleeps in the chair with the bunny
+let petLampOn = lsGet("tka-lamp") !== "off", petLoopAt = 0;
+// [from frame, to frame, x from, x to, pose]; "walk" uses the side view, facing the way she's going.
+// The two walk into place together, then each special moment starts for both at the same frame:
+// 40 wave + cuddle (hearts on both) · 130 she looks out of the window + the cat eats · 235 she watches + the cat plays (hearts).
+const PET_GIRL = [
+  [0, 40, 170, 150, "walk"], [40, 100, 150, 150, "wave"], [100, 130, 150, 124, "walk"], [130, 200, 124, 124, "back"],
+  [200, 235, 124, 136, "walk"], [235, 320, 136, 136, "front"], [320, 400, 136, 170, "walk"],
+];
+// [from, to, x from, x to, pose, facing] — with the lamp on the cat never sleeps
+const PET_CAT = [
+  [0, 20, 110, 110, "sit", 1], [20, 40, 110, 124, "walk", 1], [40, 100, 124, 124, "happy", 1], [100, 130, 124, 202, "walk", 1],
+  [130, 200, 202, 202, "eat", 1], [200, 235, 202, 96, "walk", -1], [235, 320, 96, 96, "play", 1],
+  [320, 345, 96, 110, "walk", 1], [345, 400, 110, 110, "sit", 1],
+];function petKey(keys, lf) {
+  const k = keys.find(([a, b]) => lf >= a && lf < b) || keys[0];
+  const p = (lf - k[0]) / (k[1] - k[0]);
+  return { x: Math.round(k[2] + (k[3] - k[2]) * p), dx: Math.sign(k[3] - k[2]), pose: k[4], face: k[5] || 1 };
+}
+function drawPetScene(g, f) {
+  sceneF = f;
+  const FW = Math.round(g.canvas.width / SCENE_PX), X0 = Math.round((FW - 240) / 2);
+  const W = 240, H = PET_FLOOR, lf = RM.matches ? 90 : ((f - petLoopAt) % PET_LOOP + PET_LOOP) % PET_LOOP, FY = PET_FEET, OFF = PET_OFF;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height);
+  g.setTransform(SCENE_PX, 0, 0, SCENE_PX, 0, 0); g.imageSmoothingEnabled = false;
+  const R = (x, y, w, hh, c) => { g.fillStyle = c; g.fillRect(x, y, w, hh); };
+  // ---- the wall (the page fades it out toward the top) ----
+  const WALL_B = OFF + 58;
+  R(0, 0, FW, WALL_B, "#16243a");
+  for (let x = 6; x < FW; x += 12) R(x, 0, 1, WALL_B, "#1a2a43");
+  R(0, WALL_B - 4, FW, 4, "#2a1d14"); R(0, WALL_B - 4, FW, 1, "#3c2e22");
+  g.setTransform(SCENE_PX, 0, 0, SCENE_PX, SCENE_PX * X0, 0);
+  // window with pink curtains; shows the same sunny/rainy sky as the other rooms
+  const pw = { x: 102, y: 30, w: 44, h: 32 };
+  R(pw.x - 3, pw.y - 3, pw.w + 6, pw.h + 6, "#5e4836");
+  for (let y = 0; y < pw.h; y++) R(pw.x, pw.y + y, pw.w, 1, skyBand(y / pw.h, ["#0e1a2c", "#14243c", "#1b3050"]));
+  const pin = { x: pw.x, y: pw.y, w: pw.w, h: pw.h, inside: (x, y) => x >= pw.x && x < pw.x + pw.w && y >= pw.y && y < pw.y + pw.h };
+  if (MOOD.weather === "clear") {
+    STARS.slice(0, 14).forEach(s => { if ((f + s.p) % 7 !== 0) R(pw.x + 2 + (s.x % (pw.w - 4)), pw.y + 2 + (s.y % (pw.h - 10)), 1, 1, "#c9d4e6"); });
+    for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (i * i + j * j <= 18 && (i - 2) * (i - 2) + (j + 1) * (j + 1) > 12) R(pw.x + 32 + i, pw.y + 9 + j, 1, 1, "#F0D9A6");
+  }
+  drawWeather(g, f, pin);
+  R(pw.x + pw.w / 2 - 1, pw.y, 2, pw.h, "#5e4836"); R(pw.x, pw.y + pw.h / 2 - 1, pw.w, 2, "#5e4836");
+  R(pw.x - 6, pw.y + pw.h + 3, pw.w + 12, 2, "#80634B");
+  R(pw.x - 8, pw.y - 6, pw.w + 16, 2, "#3c2e22");
+  [[pw.x - 9, 0], [pw.x + pw.w + 3, 1]].forEach(([cx, side]) => { R(cx, pw.y - 4, 6, pw.h + 9, "#9c4f5c"); R(cx + (side ? 4 : 0), pw.y - 4, 2, pw.h + 9, "#b8606e"); });
+  // the bulletin board (tap it for every list): one pinned note per weekday that has tasks, ticked when that day is all done
+  const B = PET_BOARD;
+  if (petBoardHover) R(B.x - 3, B.y - 3, B.w + 6, B.h + 6, "rgba(255,210,122,.55)");
+  R(B.x, B.y, B.w, B.h, "#5e4836"); R(B.x + 2, B.y + 2, B.w - 4, B.h - 4, "#b8875a");
+  for (let i = 0; i < 14; i++) R(B.x + 3 + ((i * 11) % (B.w - 6)), B.y + 3 + ((i * 7) % (B.h - 6)), 1, 1, "#a67650");
+  const NOTE = ["#F7EEDC", "#f4c6d0", "#cde8d6", "#ffe9a8"];
+  WEEKDAYS.map((_, d) => todoList().filter(t => t.day === d)).map((items, d) => ({ items, d })).filter(x => x.items.length).slice(0, 8).forEach(({ items }, i) => {
+    const nx = B.x + 4 + (i % 4) * 9, ny = B.y + 4 + Math.floor(i / 4) * 11 + (i % 2);
+    R(nx, ny, 7, 8, NOTE[i % NOTE.length]); R(nx + 1, ny + 3, 5, 1, "#b9ab90"); R(nx + 1, ny + 5, 4, 1, "#b9ab90");
+    R(nx + 3, ny - 1, 2, 2, "#c8564b");
+    if (items.every(t => t.done)) { R(nx + 2, ny + 5, 1, 1, "#4f9a5c"); R(nx + 3, ny + 6, 1, 1, "#4f9a5c"); R(nx + 4, ny + 5, 1, 1, "#4f9a5c"); R(nx + 5, ny + 4, 1, 1, "#4f9a5c"); }
+  });
+  // ---- the floor layer, shifted down under the wall ----
+  g.setTransform(SCENE_PX, 0, 0, SCENE_PX, SCENE_PX * X0, SCENE_PX * OFF);
+  const heart = (x0, y0, a) => {
+    g.globalAlpha = a;
+    [".x.x.", "xxxxx", "xxxxx", ".xxx.", "..x.."].forEach((row, y) => [...row].forEach((c, x) => { if (c === "x") R(x0 + x, y0 + y, 1, 1, y === 1 && x === 1 ? "#ffd1e4" : "#ff6fa8"); }));
+    g.globalAlpha = 1;
+  };
+  // floor lamp (warm glow when on — tap it to switch), wooden floor, rug, a potted plant, the cat's food bowl
+  const lampOn = petLampOn;
+  if (lampOn) {
+    const lx = PET_LAMP_X + 8, glow = g.createRadialGradient(lx, 20, 2, lx, 36, 76);
+    glow.addColorStop(0, "rgba(255,200,120,.45)"); glow.addColorStop(0.45, "rgba(255,200,120,.2)"); glow.addColorStop(1, "rgba(255,200,120,0)");
+    g.fillStyle = glow; g.fillRect(lx - 80, -OFF, 160, H + OFF);
+  }
+  R(-X0, 58, FW, H - 58, "#3a2b20"); R(-X0, 58, FW, 1, "#22180f"); R(-X0, 59, FW, 1, "rgba(0,0,0,.25)");
+  for (let x = -X0 - ((-X0) % 30 + 30) % 30; x < FW - X0; x += 30) R(x + (Math.abs(x / 30) % 2) * 12, 63, 1, H - 63, "#2e2219");
+  R(-X0, 66, FW, 1, "#2e2219"); R(-X0, 73, FW, 1, "#2e2219"); R(-X0, 80, FW, 1, "#2e2219");
+  R(72, 59, 118, 9, "#6b3f52"); R(74, 60, 114, 7, "#8a5468");
+  for (let x = 76; x < 186; x += 6) R(x, 63, 3, 1, "#c98a9a");
+  R(228, 52, 12, 12, "#a05a3c"); R(227, 51, 14, 2, "#b86a48");
+  [[229, -14], [232, -20], [235, -16], [237, -11], [231, -8], [234, -12]].forEach(([x, dy]) => R(x, 51 + dy, 3, -dy, "#84917A"));
+  const cat0 = petKey(PET_CAT, lf), eating = lampOn && cat0.pose === "eat";
+  R(214, 60, 10, 4, "#4d7d8c"); R(213, 59, 12, 1, "#7fb0bf");
+  if (lampOn && lf >= 120 && lf < 200) { R(215, 58, 8, 2, "#c98a3f"); if (!eating || f % 4 < 2) R(217, 57, 3, 1, "#e0a860"); }
+
+  const LX = PET_LAMP_X;
+  const lampShade = () => {
+    if (lampOn) { R(LX, 15, 16, 8, "#F0D9A6"); R(LX + 1, 14, 14, 1, "#e2c483"); R(LX, 22, 16, 1, "#c9a47e"); R(LX + 5, 23, 6, 1, "#fff3cf"); }
+    else { R(LX, 15, 16, 8, "#6f6a60"); R(LX + 1, 14, 14, 1, "#5d5850"); R(LX, 22, 16, 1, "#4f4a43"); R(LX + 5, 23, 6, 1, "#3a3630"); }
+    if (petLampHover) { g.fillStyle = "rgba(255,210,122,.35)"; g.fillRect(LX - 2, 12, 20, 13); }
+  };
+  // the lamp stands on the floor just behind the chair's foot
+  R(LX + 7, 23, 2, 42, "#5e4836"); R(LX + 2, 63, 12, 2, "#5e4836"); lampShade();
+
+  // the girl: lamp on → empty deck chair with the bunny on it, and her current pose; lamp off → asleep in the chair hugging it.
+  // The cat is drawn after her, in front.
+  const gl = lampOn ? petKey(PET_GIRL, lf) : { x: PET_CHAIR_X, dx: 0, pose: "nap" };
+  const gSprite = gl.pose === "walk" ? "side" : gl.pose;   // walking uses the side view
+  const lifeDraw = (name, x, flip, u, bob) => {
+    const [sx, sy, sw, sh] = LIFE[name], k = SCENE_PX * u;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    const dx = Math.round(SCENE_PX * (X0 + x)), dy = Math.round(SCENE_PX * (FY + OFF) - sh * k - (bob || 0) * SCENE_PX);
+    const tc = lifeSrc(name), img = tc || lifeImg, ox = tc ? 0 : sx, oy = tc ? 0 : sy;
+    if (flip) { g.translate(dx + sw * k, dy); g.scale(-1, 1); g.drawImage(img, ox, oy, sw, sh, 0, 0, sw * k, sh * k); }
+    else g.drawImage(img, ox, oy, sw, sh, dx, dy, sw * k, sh * k);
+    g.restore();
+  };
+  if (lifeImg.complete && lifeImg.naturalWidth) {
+    if (gl.pose === "nap") lifeDraw("nap", PET_CHAIR_X, false, LIFE_NAP_U, -CHAIR_SINK);
+    else {
+      lifeDraw("chair2", PET_CHAIR_X, false, LIFE_CHAIR_U, -CHAIR_SINK);
+      // the bunny sits on the chair's seat, raised off the floor
+      lifeDraw("bunny", PET_CHAIR_X + 26, false, LIFE_BUNNY_U, 14 - CHAIR_SINK);
+      const sw = LIFE[gSprite][2] * LIFE_U;
+      R(gl.x + 4, FY, sw - 8, 1, "rgba(0,0,0,.3)");
+      const walking = gl.pose === "walk";
+      lifeDraw(gSprite, gl.x, walking && gl.dx < 0, LIFE_U, walking && f % 4 < 2 ? 1 : 0);
+    }
+  }
+  // the cat (pixels, facing right by default; mirrored to face left); with the lamp off it sleeps on the floor at the
+  // chair's foot, next to her
+  const cat = lampOn ? cat0 : { x: PET_CHAIR_X + 58, dx: 0, pose: "sleep", face: 1 }, C = "#120c07", EY = "#ffd27a";
+  const CY = FY;
+  g.save();
+  if (cat.face < 0) { g.translate(2 * cat.x + 20, 0); g.scale(-1, 1); }
+  const P = (dx, dy, w, hh, c) => R(cat.x + dx, CY + dy, w, hh, c || C);
+  R(cat.x, FY, 20, 1, "rgba(0,0,0,.3)");
+  if (cat.pose === "sleep") {
+    P(2, -6, 15, 6); P(4, -8, 10, 2); P(12, -8, 8, 8); P(12, -10, 2, 2); P(18, -10, 2, 2); P(1, -2, 17, 2); P(0, -4, 2, 3);
+    P(13, -5, 2, 1, "#3a4a63"); P(17, -5, 2, 1, "#3a4a63");
+  } else if (cat.pose === "walk") {
+    const st = f % 2;
+    P(0, -10, 15, 5); P(13, -15, 7, 7); P(13, -17, 2, 2); P(18, -17, 2, 2);
+    P(st ? 1 : 3, -5, 2, 5); P(st ? 11 : 9, -5, 2, 5); P(st ? 4 : 2, -5, 2, 4); P(st ? 8 : 10, -5, 2, 4);
+    P(-2, -16, 2, 7); P(-3, -17, 2, 2); P(16, -13, 1, 1, EY); P(18, -13, 1, 1, EY);
+  } else if (cat.pose === "play") {
+    // crouched low, batting a ball of yarn that rolls back and forth in front of it
+    const bat = f % 4 < 2, roll = [0, 1, 2, 3, 3, 2, 1, 0][f % 8];
+    P(0, -7, 14, 5); P(1, -2, 2, 2); P(9, -2, 2, 2); P(12, -11, 7, 7); P(12, -13, 2, 2); P(17, -13, 2, 2);
+    P(-2, -13, 2, 7); P(-4, -14, 3, 2); P(15, -9, 1, 1, EY); P(17, -9, 1, 1, EY);
+    if (bat) P(18, -6, 4, 2); else P(18, -3, 4, 2);
+    const bx = 23 + roll;
+    P(bx, -4, 4, 4, "#f5c04a"); P(bx + 1, -5, 2, 1, "#f5c04a"); P(bx + 1, -4, 1, 1, "#fff1c4"); P(bx + 2, -2, 1, 1, "#c9952e");
+    P(bx - 3, -1, 3, 1, "#f5d77a");
+  } else if (cat.pose === "eat") {
+    P(0, -10, 14, 5); P(1, -5, 2, 5); P(10, -5, 2, 5); P(13, -7, 7, 6); P(13, -9, 2, 2); P(18, -9, 2, 2);
+    P(-2, -15, 2, 6); P(-3, -16, 2, 2); P(16, -4, 2, 1, EY);
+  } else {
+    // sit, or "happy" while she waves at it: eyes squeezed shut and tail straight up
+    const happy = cat.pose === "happy";
+    P(0, -8, 14, 8); P(10, -14, 8, 8); P(10, -16, 2, 2); P(16, -16, 2, 2);
+    if (happy) { P(-2, -18, 2, 14); P(-3, -19, 2, 2); P(12, -11, 2, 1, EY); P(15, -11, 2, 1, EY); }
+    else { P(-4, -4, 5, 2); P(-6, -8, 2, 5); if (f % 26 < 23) { P(12, -11, 1, 1, EY); P(15, -11, 1, 1, EY); } }
+  }
+  g.restore();
+  if (cat.pose === "eat" && f % 8 < 6) {
+    const nx = cat.x + 6, ny = FY - 24 - (f % 8);
+    R(nx, ny, 1, 5, "#ffd27a"); R(nx - 2, ny + 4, 2, 2, "#ffd27a"); R(nx + 1, ny, 2, 1, "#ffd27a"); R(nx + 2, ny + 1, 1, 1, "#ffd27a");
+  }
+
+  // lights out: the whole room dims (the window keeps a little moonlight), the lamp shade goes grey
+  if (!lampOn) {
+    g.setTransform(SCENE_PX, 0, 0, SCENE_PX, 0, 0);
+    g.fillStyle = "rgba(4,8,20,.55)"; g.fillRect(0, 0, FW, PET_H);
+    g.setTransform(SCENE_PX, 0, 0, SCENE_PX, SCENE_PX * X0, SCENE_PX * OFF);
+  }
+  // the lamp shade goes back on top of the dimming so the switch is always easy to find
+  if (!lampOn || petLampHover) lampShade();
+
+  // little moments above their heads: hearts while they cuddle and while she stands by the sleeping cat; z's for sleepers
+  const gTop = gl.pose === "nap" ? FY + CHAIR_SINK - Math.round(LIFE.nap[3] * LIFE_NAP_U) : FY - Math.round(LIFE[gSprite][3] * LIFE_U);
+  const hearts = (x, y) => { for (let i = 0; i < 2; i++) { const t = (f + i * 7) % 14; heart(x + i * 5, y - t, Math.max(0, 1 - t / 14)); } };
+  const zz = (x, y, i) => { const t = (f + i * 9) % 18, zx = x + Math.floor(t / 4), zy = y - t;
+    g.globalAlpha = 1 - t / 20; R(zx, zy, 3, 1, "#ffd27a"); R(zx + 1, zy + 1, 1, 1, "#ffd27a"); R(zx, zy + 2, 3, 1, "#ffd27a"); g.globalAlpha = 1; };
+  if (lampOn && lf >= 40 && lf < 100) { hearts(gl.x + 8, gTop - 4); hearts(cat.x + 4, FY - 24); }
+  if (lampOn && lf >= 235 && lf < 320) hearts(gl.x + 10, gTop - 4);
+  if (cat.pose === "sleep") for (let i = 0; i < 2; i++) zz(cat.x + 20, CY - 12, i);
+  if (gl.pose === "nap") for (let i = 0; i < 2; i++) zz(PET_CHAIR_X + 28, gTop + 6, i);
+}(() => {
   const g = document.getElementById("brandIcon").getContext("2d");
   ["..............", "....kkkkkk....", "...kwwwwwwk...", "..kwwwwwwwwk..", "..kwwwwwwwwk..", "...kwwwwwwk...", "....kwwwwk....", "....kcccck....",
    "....kcccck....", "...kbbbbbbk...", "..kbbbbbbbbk..", "..kbbyybbbbk..", "..kbbbbbbbbk..", "...kkkkkkkk..."]
