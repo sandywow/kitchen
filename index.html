@@ -1265,7 +1265,7 @@ function pRecipe() {
         r.notes ? h("div", { class: "note-box frame cream" }, h("span", { class: "pixel-label" }, "MEMO"), r.notes) : null,
         h("div", { class: "d-actions" },
           h("button", { class: "btn primary", type: "button", onclick: () => openRecipeEditor(r) }, "編輯食譜"),
-          h("a", { class: "btn sage", href: "#lab-" + r.id }, pimg("flask", "", ""), "到實驗室調整"),
+          h("button", { class: "btn sage", type: "button", onclick: () => backToLab(r) }, pimg("flask", "", ""), "到實驗室調整"),
           h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, "刪除")))),
     v ? h("section", { class: "ver-panel frame" }, recipeBody(v))
       : emptyState("book", "這道料理還沒有填寫材料和步驟。",
@@ -1276,7 +1276,8 @@ function pRecipe() {
 function pLab() {
   const all = allRecipes();
   const drafts = all.filter(r => !isArchived(r)).sort(byUpdated);
-  const done = all.filter(isArchived).sort(byUpdated);
+  // archived recipes show in the lab's records unless they were removed from the lab (the archive keeps them)
+  const done = all.filter(r => isArchived(r) && !r.labHidden).sort(byUpdated);
   const view = S.labView === "book" ? "book" : "pot";
   // hotspots over the cauldron (實驗中) and the spellbook (實驗紀錄), in % of the canvas; phones use the narrow layout
   const spots = NARROW.matches
@@ -1349,7 +1350,9 @@ function pLabItem() {
         h("button", { class: "btn primary", type: "button", onclick: () => openLogEditor(r, null, v) }, "＋ 記錄這次試做"),
         h("button", { class: "btn", type: "button", onclick: () => openLabInfoEditor(r) }, "編輯實驗資料"),
         isArchived(r) ? h("a", { class: "btn ghost", href: "#recipe-" + r.id }, "看檔案頁 ▸") : null,
-        h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, isArchived(r) ? "刪除紀錄" : "刪除實驗"))),
+        isArchived(r)
+          ? h("button", { class: "btn ghost", type: "button", onclick: () => confirmRemoveFromLab(r) }, "刪除紀錄")
+          : h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, "刪除實驗"))),
     h("section", { style: "display:flex;flex-direction:column;gap:16px" },
       h("div", { class: "sec-head" },
         h("h2", null, "食譜版本", h("span", { class: "pixel-label" }, "VERSIONS")),
@@ -2217,10 +2220,8 @@ function openLogEditor(r, log, preferV) {
 /* ---------------- deletes ---------------- */
 function confirmDeleteRecipe(r) {
   const vs = versionsOf(r.id), lg = logsOf(r.id);
-  // an archived recipe lives both in the 檔案室 and in the lab's records: deleting it removes it from both
   const fromLab = routeName === "labitem";
-  const both = isArchived(r) ? "這道料理在檔案室和實驗紀錄裡都會消失，" : "";
-  confirmBox("刪除「" + (r.name || "") + "」？", both + "這會一併刪除 " + vs.length + " 個食譜版本、" + lg.length + " 筆製作紀錄和所有照片，而且無法復原。", "永久刪除", async (say) => {
+  confirmBox("刪除「" + (r.name || "") + "」？", "這會一併刪除 " + vs.length + " 個食譜版本、" + lg.length + " 筆製作紀錄和所有照片，而且無法復原。", "永久刪除", async (say) => {
     say("刪除中…");
     const photos = [r.coverId].concat(...vs.map(v => v.photos || []), ...lg.map(l => l.photos || []));
     for (const l of lg) await remove("logs", l.id);
@@ -2229,6 +2230,28 @@ function confirmDeleteRecipe(r) {
     await dropPhotos(photos);
     go(fromLab || !isArchived(r) ? "lab" : "archive"); toast("已刪除。");
   }, true);
+}
+// lab records: remove an archived recipe from the lab only — its tries (logs) and the versions the archive doesn't use
+// are deleted, the archive keeps the recipe and its final version
+function confirmRemoveFromLab(r) {
+  const fin = recommended(r);
+  const extra = versionsOf(r.id).filter(v => !fin || v.id !== fin.id), lg = logsOf(r.id);
+  confirmBox("從實驗室刪除「" + (r.name || "") + "」？",
+    "檔案室裡的這道料理和它的食譜會保留。會刪除的是實驗過程：" + extra.length + " 個舊版本、" + lg.length + " 筆試做紀錄和它們的照片，無法復原。",
+    "從實驗室刪除", async (say) => {
+      say("刪除中…");
+      const photos = [].concat(...extra.map(v => v.photos || []), ...lg.map(l => l.photos || []));
+      for (const l of lg) await remove("logs", l.id);
+      for (const v of extra) await remove("versions", v.id);
+      await patch("recipes", r.id, { labHidden: true, updatedAt: new Date().toISOString() });
+      await dropPhotos(photos);
+      go("lab"); toast("已從實驗室刪除，檔案室還留著。");
+    }, true);
+}
+// "到實驗室調整" from the archive: bring a recipe that was removed from the lab back into its records
+async function backToLab(r) {
+  if (r.labHidden) { try { await patch("recipes", r.id, { labHidden: false }); } catch (e) {} }
+  go("lab-" + r.id);
 }
 function confirmDeleteVersion(r, v, usedBy) {
   confirmBox("刪除 V" + v.n + "？", (usedBy ? "有 " + usedBy + " 筆製作紀錄用過這個版本，紀錄會保留並標示為「V" + v.n + "（已刪除）」。" : "") + "這個版本的材料、步驟和照片會被刪除，無法復原。", "刪除 V" + v.n, async () => {
