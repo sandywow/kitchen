@@ -1667,9 +1667,9 @@ function ingredientEditor(list) {
   const rows = [];
   const dl = h("datalist", { id: "unit-list" }, UNITS.map(u => h("option", { value: u })));
   function addRow(it = {}, focus) {
-    const name = h("input", { class: "inp", placeholder: "食材", value: it.name || "", "aria-label": "食材名稱", enterkeyhint: "next" });
-    const amt = h("input", { class: "inp", placeholder: "用量", value: it.amount || "", inputmode: "decimal", "aria-label": "用量", enterkeyhint: "next" });
-    const unit = h("input", { class: "inp", placeholder: "單位", value: it.unit || "", list: "unit-list", "aria-label": "單位", enterkeyhint: "next" });
+    const name = h("input", { class: "inp", value: it.name || "", "aria-label": "食材名稱", enterkeyhint: "next" });
+    const amt = h("input", { class: "inp", value: it.amount || "", inputmode: "decimal", "aria-label": "用量", enterkeyhint: "next" });
+    const unit = h("input", { class: "inp", value: it.unit || "", list: "unit-list", "aria-label": "單位", enterkeyhint: "next" });
     const row = h("div", { class: "ing-row" }, name, amt, unit,
       h("div", { class: "row-acts" },
         h("button", { class: "icon-btn", type: "button", "aria-label": "刪除這一行", onclick: () => { rows.splice(rows.indexOf(row), 1); row.remove(); } }, "✕")));
@@ -1694,7 +1694,7 @@ function stepEditor(list) {
   const rows = [];
   const renum = () => rows.forEach((r, i) => { r._num.textContent = i + 1; });
   function addRow(text = "", focus) {
-    const ta = h("textarea", { class: "inp", rows: 2, placeholder: "這一步要做什麼？", "aria-label": "步驟內容" }, text);
+    const ta = h("textarea", { class: "inp", rows: 2, "aria-label": "步驟內容" }, text);
     const num = h("span", { class: "num" });
     const row = h("div", { class: "step-row" }, num, ta,
       h("div", { class: "row-acts" },
@@ -1731,18 +1731,17 @@ const diffPicker = (cur) => chipPicker([{ k: 0, zh: "不填" }, { k: 1, zh: "簡
 const field = (label, ctl, hint) => h("div", { class: "field" }, h("span", { class: "lbl" }, label), ctl, hint ? h("p", { class: "hint" }, hint) : null);
 
 function versionFields(v) {
-  const title = h("input", { class: "inp", value: v.title || "", placeholder: "例如：初次製作、減糖版", maxlength: 40 });
+  const title = h("input", { class: "inp", value: v.title || "", maxlength: 40, "aria-label": "版本名稱" });
   const date = h("input", { class: "inp", type: "date", value: v.date || today() });
   const ing = ingredientEditor(v.ingredients || []);
   const steps = stepEditor(v.steps || []);
-  const notes = h("textarea", { class: "inp", placeholder: "這個版本的心得、調整原因、下次想改的地方…" }, v.notes || "");
+  const notes = h("textarea", { class: "inp", "aria-label": "製作心得" }, v.notes || "");
   const photos = photoField(v.photos || [], { label: "成品照" });
   return {
     el: [
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "VERSION · 版本資訊"),
         h("div", { class: "field-row" }, field("版本名稱", title), field("製作日期", date))),
-      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), ing.el,
-        h("p", { class: "hint" }, "用量填數字（200、1.5、1/2）時，食譜頁可以一鍵換算 ×½、×2、×3 份量。")),
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), ing.el),
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "STEPS · 製作步驟"), steps.el),
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "NOTES · 心得與照片"),
         field("製作心得", notes), field("成品照片", photos.el)),
@@ -1766,11 +1765,11 @@ function openRecipeEditor(r) {
   const isNew = !r;
   const v = r ? recommended(r) : null;
   const vCount = r ? versionsOf(r.id).length : 0;
-  const name = h("input", { class: "inp", value: r ? r.name || "" : "", placeholder: "例如：蜜桃岩鹽起司牛奶", maxlength: 80, enterkeyhint: "done" });
+  const name = h("input", { class: "inp", value: r ? r.name || "" : "", maxlength: 80, enterkeyhint: "done", "aria-label": "料理名稱" });
   const cat = catPicker(r ? r.category : "dessert");
   const fav = h("input", { type: "checkbox", checked: r ? !!r.favorite : false });
   const cover = photoField(r && r.coverId ? [r.coverId] : [], { single: true, label: "封面" });
-  const memo = h("textarea", { class: "inp", placeholder: "這道料理的小故事、來源、適合的場合…（選填）" }, r ? r.notes || "" : "");
+  const memo = h("textarea", { class: "inp", "aria-label": "料理備註" }, r ? r.notes || "" : "");
   const ing = ingredientEditor(v ? v.ingredients || [] : []);
   const steps = stepEditor(v ? v.steps || [] : []);
   const err = h("p", { class: "err", hidden: true });
@@ -1782,10 +1781,9 @@ function openRecipeEditor(r) {
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "BASIC · 基本資料"),
         field("料理名稱", name), field("分類", cat.el),
         h("label", { class: "toggle" }, fav, "加入我的收藏"),
-        field("封面照片", cover.el, "沒有照片也沒關係，會先用分類的像素圖示代替。"),
+        field("封面照片", cover.el),
         field("料理備註", memo)),
-      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), ing.el,
-        h("p", { class: "hint" }, "用量填數字（200、1.5、1/2）時，食譜頁可以一鍵換算 ×½、×2、×3 份量。")),
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), ing.el),
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "STEPS · 製作步驟"), steps.el),
       !isNew && vCount > 1 && v ? h("div", { class: "frame notice" }, "這裡會直接更新存檔室使用的 V" + v.n + "。想保留目前的配方，請改到實驗室按「從 V" + v.n + " 複製新版本」。") : null,
       err],
@@ -1930,7 +1928,7 @@ async function ocrImage(file, say) {
 }
 // the import box at the top of the new-experiment form; onParsed gets the parsed recipe
 function importPanel(onParsed) {
-  const ta = h("textarea", { class: "inp", rows: 6, placeholder: "把食譜文字貼在這裡，或用「掃描截圖」讀進來…", "aria-label": "食譜文字" });
+  const ta = h("textarea", { class: "inp", rows: 6, "aria-label": "食譜文字" });
   const msg = h("p", { class: "hint", "aria-live": "polite" });
   const area = h("div", { class: "import-area", hidden: true }, ta,
     h("div", { class: "btn-row" }, h("button", { class: "btn small primary", type: "button", onclick: () => apply() }, "▸ 帶入表單")), msg);
@@ -1967,14 +1965,13 @@ function importPanel(onParsed) {
     ta.focus();
   } }, "📋 貼上文字");
   return h("div", { class: "fieldset" }, h("div", { class: "legend" }, "IMPORT · 匯入食譜（選用）"),
-    h("p", { class: "hint", style: "margin:0" }, "在相簿的截圖上長按文字、全選並拷貝，回來按「貼上文字」；或直接「掃描截圖」讓 App 讀字。"),
     h("div", { class: "btn-row" }, pasteBtn, scanBtn, file), area);
 }
 
 /* Lab: start a new experiment (not shown in the archive until saved there) */
 function openNewExperiment() {
   if (S.status !== "ok") { toast("存檔空間還沒準備好，請稍等一下。"); return; }
-  const name = h("input", { class: "inp", placeholder: "想試做什麼？", maxlength: 80, enterkeyhint: "done" });
+  const name = h("input", { class: "inp", maxlength: 80, enterkeyhint: "done", "aria-label": "料理名稱" });
   const cat = catPicker("dessert");
   const vf = versionFields({ title: "初次製作" });
   const err = h("p", { class: "err", hidden: true });
@@ -2097,7 +2094,7 @@ function openLogEditor(r, log, preferV) {
   const drawRate = () => rateBox.replaceChildren(...[1, 2, 3, 4, 5].map(i => h("button", { class: "fav-btn", type: "button", "aria-label": i + " 顆星",
     onclick: () => { rating = rating === i ? 0 : i; drawRate(); } }, pimg(i <= rating ? "star" : "starEmpty", "", ""))));
   drawRate();
-  const note = h("textarea", { class: "inp", placeholder: "這次做得怎麼樣？哪裡成功、哪裡下次要改？" }, log ? log.note || "" : "");
+  const note = h("textarea", { class: "inp", "aria-label": "本次心得" }, log ? log.note || "" : "");
   const photos = photoField(log ? log.photos || [] : [], { label: "照片" });
   const err = h("p", { class: "err", hidden: true });
   const save = h("button", { class: "btn primary", type: "button" }, "SAVE ▸ 記錄");
@@ -2106,7 +2103,7 @@ function openLogEditor(r, log, preferV) {
     body: [h("div", { class: "fieldset" },
       h("div", { class: "field-row" }, field("製作日期", date), field("使用的食譜版本", ver)),
       field("這次的結果", res.el), field("評分（選填）", rateBox),
-      field("本次心得", note, "只會記在這筆日誌上，不會改動食譜版本。"),
+      field("本次心得", note),
       field("成品照片", photos.el)), err],
     foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), save],
   });
