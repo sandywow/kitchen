@@ -1348,9 +1348,8 @@ function pLabItem() {
       h("div", { class: "d-actions" },
         h("button", { class: "btn primary", type: "button", onclick: () => openLogEditor(r, null, v) }, "＋ 記錄這次試做"),
         h("button", { class: "btn", type: "button", onclick: () => openLabInfoEditor(r) }, "編輯實驗資料"),
-        isArchived(r)
-          ? h("a", { class: "btn ghost", href: "#recipe-" + r.id }, "看存檔頁 ▸")
-          : h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, "刪除實驗"))),
+        isArchived(r) ? h("a", { class: "btn ghost", href: "#recipe-" + r.id }, "看檔案頁 ▸") : null,
+        h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, isArchived(r) ? "刪除紀錄" : "刪除實驗"))),
     h("section", { style: "display:flex;flex-direction:column;gap:16px" },
       h("div", { class: "sec-head" },
         h("h2", null, "食譜版本", h("span", { class: "pixel-label" }, "VERSIONS")),
@@ -1685,7 +1684,18 @@ function photoField(initial, { single = false, label = "照片" } = {}) {
    Both lists may hold group headings ("蛋糕體", "檸檬糖霜") stored as { section: "…" } items among the
    ingredients / step strings; everything after a heading belongs to that group until the next one. */
 const isSection = (x) => !!x && typeof x === "object" && typeof x.section === "string";
-// a heading row for either editor
+// move one row up/down in place: only that row is moved, so the list never empties for a moment and the form doesn't
+// jump back to the top; the row stays in view
+function moveRow(rows, box, row, d) {
+  const i = rows.indexOf(row), j = i + d;
+  if (j < 0 || j >= rows.length) return false;
+  rows.splice(i, 1); rows.splice(j, 0, row);
+  box.insertBefore(row, rows[j + 1] || null);
+  row.scrollIntoView({ block: "nearest" });
+  return true;
+}
+// focus a freshly added field without the browser scrolling the whole form around
+function focusNear(el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } el.scrollIntoView({ block: "nearest" }); }// a heading row for either editor
 function sectionRow(text, rows, box, after, focus) {
   const inp = h("input", { class: "inp", value: text || "", maxlength: 30, "aria-label": "分組標題", enterkeyhint: "done" });
   const row = h("div", { class: "sec-row" }, h("span", { class: "sec-tag", "aria-hidden": "true" }, "分組"), inp,
@@ -1694,7 +1704,7 @@ function sectionRow(text, rows, box, after, focus) {
       h("button", { class: "icon-btn", type: "button", "aria-label": "刪除這個分組標題", onclick: () => { rows.splice(rows.indexOf(row), 1); row.remove(); after(); } }, "✕")));
   row._get = () => { const s = inp.value.trim(); return s ? { section: s } : null; };
   row._sec = true;
-  if (focus) setTimeout(() => inp.focus(), 0);
+  if (focus) setTimeout(() => focusNear(inp), 0);
   return row;
 }
 function ingredientEditor(list) {
@@ -1702,11 +1712,7 @@ function ingredientEditor(list) {
   const rows = [];
   // the unit box takes any text; the list is only suggestions
   const dl = h("datalist", { id: "unit-list" }, UNITS.map(u => h("option", { value: u })));
-  function move(row, d) {
-    const i = rows.indexOf(row), j = i + d;
-    if (j < 0 || j >= rows.length) return;
-    rows.splice(i, 1); rows.splice(j, 0, row); box.replaceChildren(...rows);
-  }
+  function move(row, d) { moveRow(rows, box, row, d); }
   function addRow(it = {}, focus) {
     if (isSection(it)) { addSection(it.section, focus); return; }
     const name = h("input", { class: "inp", value: it.name || "", "aria-label": "食材名稱", enterkeyhint: "next" });
@@ -1719,7 +1725,7 @@ function ingredientEditor(list) {
     row._get = () => { const x = { name: name.value.trim(), amount: amt.value.trim(), unit: unit.value.trim() }; return x.name || x.amount ? x : null; };
     rows.push(row); box.append(row);
     unit.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addRow({}, true); } });
-    if (focus) name.focus();
+    if (focus) focusNear(name);
   }
   function addSection(text, focus) {
     const row = sectionRow(text, rows, box, () => {}, focus);
@@ -1754,18 +1760,14 @@ function stepEditor(list) {
         h("button", { class: "icon-btn", type: "button", "aria-label": "刪除這一步", onclick: () => { rows.splice(rows.indexOf(row), 1); row.remove(); renum(); } }, "✕")));
     row._num = num; row._get = () => ta.value.trim() || null;
     rows.push(row); box.append(row); renum();
-    if (focus) ta.focus();
+    if (focus) focusNear(ta);
   }
   function addSection(text, focus) {
     const row = sectionRow(text, rows, box, renum, focus);
     row._move = (d) => move(row, d);
     rows.push(row); box.append(row); renum();
   }
-  function move(row, d) {
-    const i = rows.indexOf(row), j = i + d;
-    if (j < 0 || j >= rows.length) return;
-    rows.splice(i, 1); rows.splice(j, 0, row); box.replaceChildren(...rows); renum();
-  }
+  function move(row, d) { if (moveRow(rows, box, row, d)) renum(); }
   (list.length ? list : ["", ""]).forEach(t => addRow(t));
   return {
     el: h("div", { style: "display:grid;gap:12px" }, box,
@@ -1839,6 +1841,14 @@ function openRecipeEditor(r) {
     title: isNew ? "新增料理存檔" : "編輯食譜", en: isNew ? "NEW SAVE DATA" : "EDIT SAVE DATA",
     onClose: () => cover.rollback(),
     body: [
+      // new archive entries can be filled from pasted text or a screenshot, the same way as a new experiment
+      isNew ? importPanel((rec) => {
+        if (rec.name && !name.value.trim()) name.value = rec.name.slice(0, 80);
+        if (rec.servings && !servings.value.trim()) servings.value = rec.servings;
+        if (rec.ingredients.length) ing.set(rec.ingredients);
+        if (rec.steps.length) steps.set(rec.steps);
+        if (rec.notes && !memo.value.trim()) memo.value = rec.notes;
+      }) : null,
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "BASIC · 基本資料"),
         field("料理名稱", name), field("分類", cat.el),
         h("label", { class: "toggle" }, fav, "加入我的收藏"),
@@ -2207,14 +2217,17 @@ function openLogEditor(r, log, preferV) {
 /* ---------------- deletes ---------------- */
 function confirmDeleteRecipe(r) {
   const vs = versionsOf(r.id), lg = logsOf(r.id);
-  confirmBox("刪除「" + (r.name || "") + "」？", "這會一併刪除 " + vs.length + " 個食譜版本、" + lg.length + " 筆製作紀錄和所有照片，而且無法復原。", "永久刪除", async (say) => {
+  // an archived recipe lives both in the 檔案室 and in the lab's records: deleting it removes it from both
+  const fromLab = routeName === "labitem";
+  const both = isArchived(r) ? "這道料理在檔案室和實驗紀錄裡都會消失，" : "";
+  confirmBox("刪除「" + (r.name || "") + "」？", both + "這會一併刪除 " + vs.length + " 個食譜版本、" + lg.length + " 筆製作紀錄和所有照片，而且無法復原。", "永久刪除", async (say) => {
     say("刪除中…");
     const photos = [r.coverId].concat(...vs.map(v => v.photos || []), ...lg.map(l => l.photos || []));
     for (const l of lg) await remove("logs", l.id);
     for (const v of vs) await remove("versions", v.id);
     await remove("recipes", r.id);
     await dropPhotos(photos);
-    go(isArchived(r) ? "archive" : "lab"); toast("已刪除。");
+    go(fromLab || !isArchived(r) ? "lab" : "archive"); toast("已刪除。");
   }, true);
 }
 function confirmDeleteVersion(r, v, usedBy) {
