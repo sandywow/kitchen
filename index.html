@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>小廚存檔室</title>
+<title>小廚檔案室</title>
 <meta name="description" content="私人料理存檔：食譜、版本紀錄與製作日誌。">
 <meta name="theme-color" content="#0f1a28">
 <meta name="color-scheme" content="dark">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="小廚存檔室">
+<meta name="apple-mobile-web-app-title" content="小廚檔案室">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
@@ -269,7 +269,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* ---------- detail ---------- */
 .back { align-self: flex-start; }
 .d-head { display: grid; grid-template-columns: 1fr; gap: 20px; }
-@media (min-width: 860px) { .d-head { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } }
+@media (min-width: 860px) { .d-head { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } .d-head.no-cover { grid-template-columns: 1fr; } }
+.servings { margin: -4px 0 12px; display: flex; align-items: baseline; gap: 8px; color: var(--paper); font-weight: 700; }
+.servings .pixel-label { color: var(--lamp); }
 .cover { aspect-ratio: 4 / 3; overflow: hidden; background: var(--night-3); max-width: 100%; }
 .cover img { width: 100%; height: 100%; object-fit: cover; }
 .cover .ph img { width: 28%; }
@@ -297,7 +299,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .ver-title h2 .vn { font-family: var(--f-display); color: var(--cream); }
 .ver-acts { display: flex; gap: 10px; flex-wrap: wrap; }
 .recipe-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
-@media (min-width: 860px) { .recipe-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+@media (min-width: 860px) { .recipe-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } .recipe-grid.no-steps { grid-template-columns: minmax(0, 640px); } }
 .block-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .block-title h3 { margin: 0; font-size: 16px; font-weight: 900; display: flex; align-items: baseline; gap: 8px; }
 .block-title h3 .pixel-label { color: var(--cream); font-weight: 400; }
@@ -507,7 +509,12 @@ input[type="date"].inp { min-height: 44px; }
 textarea.inp { min-height: 80px; resize: vertical; line-height: 1.55; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .ing-edit { display: flex; flex-direction: column; gap: 10px; }
-.ing-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px 66px auto; gap: 6px; align-items: center; }
+.ing-list li.ing-sec { display: block; cursor: default; padding: 12px 12px 6px; color: var(--lamp); font-weight: 800; font-size: 14px; letter-spacing: .03em; border-bottom: 2px solid #22354b; background: rgba(255,210,122,.04); }
+.step-groups { display: flex; flex-direction: column; gap: 18px; }
+.step-group .grp-title { margin: 0 0 10px; color: var(--lamp); font-size: 15px; font-weight: 800; padding-bottom: 6px; border-bottom: 2px dashed #3a5170; }
+.sec-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.sec-row .sec-tag { font-size: 12px; font-weight: 800; color: var(--ink); background: var(--lamp); padding: 2px 6px; }
+.sec-row .inp { font-weight: 800; color: var(--lamp); }.ing-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px 66px auto; gap: 6px; align-items: center; }
 .ing-row .inp { padding: 10px 8px; }
 .row-acts { display: flex; gap: 0; }
 .icon-btn { width: 34px; height: 42px; border: 0; background: transparent; color: var(--dim); cursor: pointer; font-family: var(--f-pixel); font-size: 14px; display: grid; place-items: center; }
@@ -617,9 +624,9 @@ body.lab-mode .tabbar a.add-tab span:last-child { color: var(--arcane); }
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="#home" aria-label="小廚存檔室 首頁">
+    <a class="brand" href="#home" aria-label="小廚檔案室 首頁">
       <canvas id="brandIcon" class="pixelated" width="14" height="14"></canvas>
-      <span class="stack"><b>小廚存檔室</b><span>TINY KITCHEN ARCHIVE</span></span>
+      <span class="stack"><b>小廚檔案室</b><span>TINY KITCHEN ARCHIVE</span></span>
     </a>
     <nav class="topnav" id="topnav" aria-label="主要導覽"></nav>
     <a class="btn ghost small top-backup" href="#backup" aria-label="備份">備份</a>
@@ -912,13 +919,13 @@ window.addEventListener("resize", () => {
 });
 const TABS = [
   { h: "home", zh: "首頁", ic: "home" },
-  { h: "archive", zh: "存檔", ic: "book" },
+  { h: "archive", zh: "檔案", ic: "book" },
   { h: "add", zh: "新增", ic: null },
   { h: "lab", zh: "實驗室", ic: "flask" },
   { h: "todo", zh: "任務", ic: "todo" },
 ];
 const TOPNAV = [
-  { h: "home", zh: "首頁" }, { h: "archive", zh: "存檔室" }, { h: "lab", zh: "實驗室" },
+  { h: "home", zh: "首頁" }, { h: "archive", zh: "檔案室" }, { h: "lab", zh: "實驗室" },
   { h: "favorites", zh: "收藏" }, { h: "todo", zh: "任務" }, { h: "backup", zh: "備份" },
 ];
 function renderNav() {
@@ -952,7 +959,7 @@ function installNotice() {
   const how = isIOS() ? "在 Safari 點下方的「分享」按鈕，選「加入主畫面」。" : "在瀏覽器選單選「安裝應用程式」或「加到主畫面」。";
   return h("div", { class: "frame notice" },
     h("span", { class: "chip cream" }, "TIP"),
-    h("span", { class: "grow" }, "把小廚存檔室加到主畫面，就能像 App 一樣全螢幕使用、離線也能開，存檔也比較不會被系統清掉。" + how),
+    h("span", { class: "grow" }, "把小廚檔案室加到主畫面，就能像 App 一樣全螢幕使用、離線也能開，存檔也比較不會被系統清掉。" + how),
     h("button", { class: "btn small ghost", type: "button", onclick: () => { lsSet("tka-install-hidden", "1"); render(); } }, "知道了"));
 }
 function backupNotice() {
@@ -973,6 +980,8 @@ function coverEl(r) {
   if (p) return photoImg(p, r.name);
   return h("div", { class: "ph", style: "background:" + c.color }, pimg(c.key, "", ""));
 }
+// does this recipe have a real photo (its cover, or the shown version's first photo)?
+function hasPhoto(r) { const v = recommended(r); return !!(r.coverId || (v && v.photos && v.photos[0])); }
 function favButton(r) {
   const btn = h("button", { class: "fav-btn", type: "button", "aria-pressed": r.favorite ? "true" : "false",
     "aria-label": r.favorite ? "取消收藏" : "加入收藏",
@@ -1045,7 +1054,7 @@ function pHome() {
         h("div", { class: "dialog frame home-panel" },
           h("div", null,
             h("div", { class: "hello" }, total ? "WELCOME BACK, CHEF!" : "NEW SAVE DATA!", h("span", { class: "caret", "aria-hidden": "true" })),
-            h("h1", null, "小廚存檔室")),
+            h("h1", null, "小廚檔案室")),
           h("div", { class: "home-panel-list" },
             S.status === "loading" ? emptyState("disk", "正在讀取存檔……")
               : total ? h("div", { class: "slots" }, rs.map(slot))
@@ -1074,7 +1083,7 @@ function pArchive() {
     cooked: (a, b) => logsOf(b.id).length - logsOf(a.id).length,
   };
   rs.sort(sorters[S.sort] || sorters.updated);
-  const title = favPage ? ["我的收藏", "FAVORITES"] : ["料理存檔", "ARCHIVE"];
+  const title = favPage ? ["我的收藏", "FAVORITES"] : ["料理檔案", "ARCHIVE"];
   return h("div", { class: "wrap" },
     statusNotice(),
     h("div", { class: "sec-head" },
@@ -1097,7 +1106,7 @@ function pArchive() {
     S.status === "loading" ? emptyState("disk", "正在讀取存檔……")
       : rs.length ? h("div", { class: "slots" }, rs.map(slot))
       : S.recipes.size ? emptyState("book", fav ? "這個條件下還沒有收藏的料理。在料理卡片上點星星就能收藏。" : "找不到符合條件的料理，換個關鍵字或分類試試。")
-      : emptyState("pot", "存檔室還是空的。", h("button", { class: "btn primary", type: "button", onclick: () => openNewRecipe() }, "＋ 新增料理存檔")));
+      : emptyState("pot", "檔案室還是空的。", h("button", { class: "btn primary", type: "button", onclick: () => openNewRecipe() }, "＋ 新增料理存檔")));
 }
 
 /* ---------------- WEEKLY TASKS ----------------
@@ -1232,17 +1241,17 @@ function notFound(back, label) {
 }
 function pRecipe() {
   const r = S.recipes.get(routeArg);
-  if (!r) return notFound("archive", "回到存檔室");
+  if (!r) return notFound("archive", "回到檔案室");
   if (!isArchived(r)) return h("div", { class: "wrap" },
-    emptyState("flask", "「" + (r.name || "") + "」還在實驗室裡。存入存檔室後，才會出現在這裡。",
+    emptyState("flask", "「" + (r.name || "") + "」還在實驗室裡。存入檔案室後，才會出現在這裡。",
       h("a", { class: "btn primary", href: "#lab-" + r.id }, "前往實驗室")));
   const c = CAT[r.category] || CAT.other;
   const v = recommended(r);
   return h("div", { class: "wrap" },
     statusNotice(),
-    h("a", { class: "btn ghost small back", href: "#archive" }, "◂ 存檔列表"),
-    h("section", { class: "d-head" },
-      h("div", { class: "cover frame" }, coverEl(r)),
+    h("a", { class: "btn ghost small back", href: "#archive" }, "◂ 檔案列表"),
+    h("section", { class: "d-head" + (hasPhoto(r) ? "" : " no-cover") },
+      hasPhoto(r) ? h("div", { class: "cover frame" }, coverEl(r)) : null,
       h("div", { class: "d-info frame" },
         h("div", { style: "display:flex;justify-content:space-between;gap:8px;align-items:flex-start" },
           h("div", { style: "display:flex;flex-direction:column;gap:6px;min-width:0" },
@@ -1308,7 +1317,7 @@ function pLab() {
                 h("h2", null, "實驗紀錄", h("span", { class: "pixel-label" }, "RECORDS")),
                 h("span", { class: "result-count" }, done.length + " 道")),
               done.length ? h("div", { class: "slots" }, done.map(labSlot))
-                : emptyState("book", "存檔室裡的料理，版本和試做紀錄都會整理在這本書裡。")))),
+                : emptyState("book", "檔案室裡的料理，版本和試做紀錄都會整理在這本書裡。")))),
     h("div", { class: "wrap" }, statusNotice()));
 }
 
@@ -1367,17 +1376,17 @@ function versionPanel(r, v, rec, lg) {
   const setFinal = async () => {
     try {
       await patch("recipes", r.id, { recommendedVersionId: v.id, archived: true, updatedAt: new Date().toISOString() });
-      saveFx("SAVE COMPLETE!", arch ? "存檔室改用 V" + v.n : (r.name || "") + " 已存入存檔室");
+      saveFx("SAVE COMPLETE!", arch ? "檔案室改用 V" + v.n : (r.name || "") + " 已存入檔案室");
       if (!arch) go("recipe-" + r.id);
     } catch (e) { toast(dbErr(e)); }
   };
   return h("div", { class: "ver-panel frame", role: "tabpanel" },
     h("div", { class: "ver-top" },
       h("div", { class: "ver-title" },
-        h("h2", null, h("span", { class: "vn" }, "V" + v.n), v.title || "未命名版本", isFinal ? h("span", { class: "chip sage" }, "存檔室使用中") : null),
+        h("h2", null, h("span", { class: "vn" }, "V" + v.n), v.title || "未命名版本", isFinal ? h("span", { class: "chip sage" }, "檔案室使用中") : null),
         h("span", { class: "muted", style: "font-size:13px" }, "製作日期 " + fmtDate(v.date || v.createdAt) + (usedBy ? " · 依此版本試做 " + usedBy + " 次" : ""))),
       h("div", { class: "ver-acts" },
-        !arch ? h("button", { class: "btn small primary", type: "button", onclick: setFinal }, pimg("flag", "", ""), "存入存檔室")
+        !arch ? h("button", { class: "btn small primary", type: "button", onclick: setFinal }, pimg("flag", "", ""), "存入檔案室")
           : !isFinal ? h("button", { class: "btn small primary", type: "button", onclick: setFinal }, pimg("flag", "", ""), "設為最終版本") : null,
         h("button", { class: "btn small", type: "button", onclick: () => openVersionEditor(r, v, "edit") }, "編輯此版本"),
         versionsOf(r.id).length > 1 ? h("button", { class: "btn small ghost", type: "button", onclick: () => confirmDeleteVersion(r, v, usedBy) }, "刪除") : null)),
@@ -1392,14 +1401,16 @@ function recipeBody(v) {
   const mult = S.scale[v.id] || 1;
   const ings = v.ingredients || [];
   const toggle = (key) => { S.checked.has(key) ? S.checked.delete(key) : S.checked.add(key); render(); };
-  return h("div", { class: "recipe-grid" },
+  return h("div", { class: "recipe-grid" + ((v.steps || []).some(s => !isSection(s)) ? "" : " no-steps") },
       h("div", null,
         h("div", { class: "block-title" },
-          h("h3", null, "材料", h("span", { class: "pixel-label" }, "ITEMS ×" + ings.length)),
+          h("h3", null, "材料", h("span", { class: "pixel-label" }, "ITEMS ×" + ings.filter(x => !isSection(x)).length)),
           h("div", { class: "scale", role: "group", "aria-label": "份量倍數" },
             [0.5, 1, 2, 3].map(m => h("button", { type: "button", "aria-pressed": m === mult ? "true" : "false",
               onclick: () => { S.scale[v.id] = m; render(); } }, m === 0.5 ? "×½" : "×" + m)))),
+        v.servings ? h("p", { class: "servings" }, h("span", { class: "pixel-label" }, "SERVES"), v.servings + (mult !== 1 ? "（×" + (mult === 0.5 ? "½" : mult) + "）" : "")) : null,
         ings.length ? h("ul", { class: "ing-list frame deep" }, ings.map((it, i) => {
+          if (isSection(it)) return h("li", { class: "ing-sec" }, it.section);
           const key = v.id + ":" + i, done = S.checked.has(key);
           return h("li", { class: done ? "done" : "", role: "checkbox", "aria-checked": done ? "true" : "false", tabindex: "0",
             onclick: () => toggle(key), onkeydown: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(key); } } },
@@ -1407,13 +1418,22 @@ function recipeBody(v) {
             h("span", { class: "iname" }, it.name || ""),
             h("span", { class: "iamt" }, scaleAmount(it.amount, mult), it.unit ? h("small", null, it.unit) : null));
         })) : h("p", { class: "hint" }, "這個版本沒有填寫材料。"),
-        ings.length ? h("p", { class: "hint", style: "margin-top:8px" }, "點一下材料可以打勾，方便邊做邊確認。") : null),
-      h("div", null,
+      ),
+      (v.steps || []).some(s => !isSection(s)) ? h("div", null,
         h("div", { class: "block-title" }, h("h3", null, "步驟", h("span", { class: "pixel-label" }, "STEPS"))),
-        (v.steps || []).length ? h("ol", { class: "steps" }, v.steps.map(s => h("li", null, h("p", null, s))))
-          : h("p", { class: "hint" }, "還沒有填寫步驟。")));
+        stepGroups(v.steps)) : null);
 }
-function photoGrid(ids) {
+// steps, split at group headings: each group gets its heading and its own list (numbered from 1)
+function stepGroups(steps) {
+  const groups = [];
+  steps.forEach(s => {
+    if (isSection(s)) groups.push({ title: s.section, items: [] });
+    else { if (!groups.length) groups.push({ title: "", items: [] }); groups[groups.length - 1].items.push(s); }
+  });
+  return h("div", { class: "step-groups" }, groups.filter(g => g.title || g.items.length).map(g => h("div", { class: "step-group" },
+    g.title ? h("h4", { class: "grp-title" }, g.title) : null,
+    g.items.length ? h("ol", { class: "steps" }, g.items.map(s => h("li", null, h("p", null, s)))) : null)));
+}function photoGrid(ids) {
   return h("div", { class: "photos" }, ids.map(id => h("button", { type: "button", "aria-label": "放大照片", onclick: () => lightbox(id) }, photoImg(id))));
 }
 function logCard(r, l) {
@@ -1520,7 +1540,7 @@ async function exportBackup(withPhotos, btn) {
       data.logs.forEach(l => (l.photos || []).forEach(p => used.add(p)));
       for (const p of all) if (used.has(p.id) && p.blob) data.photos[p.id] = await blobToDataURL(p.blob);
     }
-    const name = "小廚存檔室-備份-" + today() + (withPhotos ? "" : "-文字") + ".json";
+    const name = "小廚檔案室-備份-" + today() + (withPhotos ? "" : "-文字") + ".json";
     const file = new File([JSON.stringify(data)], name, { type: "application/json" });
     let done = false;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1543,7 +1563,7 @@ async function exportBackup(withPhotos, btn) {
 async function importBackup(file) {
   let data;
   try { data = JSON.parse(await file.text()); } catch (e) { toast("這不是有效的備份檔。"); return; }
-  if (!data || data.app !== "tiny-kitchen-archive") { toast("這個檔案不是小廚存檔室的備份。"); return; }
+  if (!data || data.app !== "tiny-kitchen-archive") { toast("這個檔案不是小廚檔案室的備份。"); return; }
   const n = (data.recipes || []).length, nv = (data.versions || []).length, nl = (data.logs || []).length;
   const np = data.photos ? Object.keys(data.photos).length : 0;
   const safeId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,120}$/.test(id);
@@ -1661,30 +1681,60 @@ function photoField(initial, { single = false, label = "照片" } = {}) {
   };
 }
 
-/* ---------------- ingredient / step editors ---------------- */
+/* ---------------- ingredient / step editors ----------------
+   Both lists may hold group headings ("蛋糕體", "檸檬糖霜") stored as { section: "…" } items among the
+   ingredients / step strings; everything after a heading belongs to that group until the next one. */
+const isSection = (x) => !!x && typeof x === "object" && typeof x.section === "string";
+// a heading row for either editor
+function sectionRow(text, rows, box, after, focus) {
+  const inp = h("input", { class: "inp", value: text || "", maxlength: 30, "aria-label": "分組標題", enterkeyhint: "done" });
+  const row = h("div", { class: "sec-row" }, h("span", { class: "sec-tag", "aria-hidden": "true" }, "分組"), inp,
+    h("div", { class: "row-acts" },
+      h("button", { class: "icon-btn", type: "button", "aria-label": "上移", onclick: () => row._move(-1) }, "▲"),
+      h("button", { class: "icon-btn", type: "button", "aria-label": "刪除這個分組標題", onclick: () => { rows.splice(rows.indexOf(row), 1); row.remove(); after(); } }, "✕")));
+  row._get = () => { const s = inp.value.trim(); return s ? { section: s } : null; };
+  row._sec = true;
+  if (focus) setTimeout(() => inp.focus(), 0);
+  return row;
+}
 function ingredientEditor(list) {
   const box = h("div", { class: "ing-edit" });
   const rows = [];
+  // the unit box takes any text; the list is only suggestions
   const dl = h("datalist", { id: "unit-list" }, UNITS.map(u => h("option", { value: u })));
+  function move(row, d) {
+    const i = rows.indexOf(row), j = i + d;
+    if (j < 0 || j >= rows.length) return;
+    rows.splice(i, 1); rows.splice(j, 0, row); box.replaceChildren(...rows);
+  }
   function addRow(it = {}, focus) {
+    if (isSection(it)) { addSection(it.section, focus); return; }
     const name = h("input", { class: "inp", value: it.name || "", "aria-label": "食材名稱", enterkeyhint: "next" });
     const amt = h("input", { class: "inp", value: it.amount || "", inputmode: "decimal", "aria-label": "用量", enterkeyhint: "next" });
     const unit = h("input", { class: "inp", value: it.unit || "", list: "unit-list", "aria-label": "單位", enterkeyhint: "next" });
     const row = h("div", { class: "ing-row" }, name, amt, unit,
       h("div", { class: "row-acts" },
+        h("button", { class: "icon-btn", type: "button", "aria-label": "上移", onclick: () => move(row, -1) }, "▲"),
         h("button", { class: "icon-btn", type: "button", "aria-label": "刪除這一行", onclick: () => { rows.splice(rows.indexOf(row), 1); row.remove(); } }, "✕")));
-    row._get = () => ({ name: name.value.trim(), amount: amt.value.trim(), unit: unit.value.trim() });
+    row._get = () => { const x = { name: name.value.trim(), amount: amt.value.trim(), unit: unit.value.trim() }; return x.name || x.amount ? x : null; };
     rows.push(row); box.append(row);
     unit.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addRow({}, true); } });
     if (focus) name.focus();
   }
+  function addSection(text, focus) {
+    const row = sectionRow(text, rows, box, () => {}, focus);
+    row._move = (d) => move(row, d);
+    rows.push(row); box.append(row);
+  }
   (list.length ? list : [{}, {}, {}]).forEach(it => addRow(it));
   return {
     el: h("div", { style: "display:grid;gap:12px" }, dl,
-      h("div", { class: "ing-row hint", style: "font-size:12px" }, h("span", null, "食材"), h("span", null, "用量"), h("span", null, "單位"), h("span", { style: "width:34px" })),
+      h("div", { class: "ing-row hint", style: "font-size:12px" }, h("span", null, "食材"), h("span", null, "用量"), h("span", null, "單位"), h("span", { style: "width:72px" })),
       box,
-      h("button", { class: "btn small", type: "button", style: "justify-self:start", onclick: () => addRow({}, true) }, "＋ 加一項材料")),
-    get: () => rows.map(r => r._get()).filter(x => x.name || x.amount),
+      h("div", { class: "btn-row" },
+        h("button", { class: "btn small", type: "button", onclick: () => addRow({}, true) }, "＋ 加一項材料"),
+        h("button", { class: "btn small", type: "button", onclick: () => addSection("", true) }, "＋ 加分組標題"))),
+    get: () => rows.map(r => r._get()).filter(Boolean),
     // replace every row (used by the recipe import)
     set(list) { rows.splice(0).forEach(r => r.remove()); (list.length ? list : [{}, {}, {}]).forEach(it => addRow(it)); },
   };
@@ -1692,32 +1742,40 @@ function ingredientEditor(list) {
 function stepEditor(list) {
   const box = h("div", { class: "ing-edit" });
   const rows = [];
-  const renum = () => rows.forEach((r, i) => { r._num.textContent = i + 1; });
+  // numbering starts again at 1 after every group heading
+  const renum = () => { let n = 0; rows.forEach(r => { if (r._sec) n = 0; else r._num.textContent = ++n; }); };
   function addRow(text = "", focus) {
+    if (isSection(text)) { addSection(text.section, focus); return; }
     const ta = h("textarea", { class: "inp", rows: 2, "aria-label": "步驟內容" }, text);
     const num = h("span", { class: "num" });
     const row = h("div", { class: "step-row" }, num, ta,
       h("div", { class: "row-acts" },
         h("button", { class: "icon-btn", type: "button", "aria-label": "上移", onclick: () => move(row, -1) }, "▲"),
         h("button", { class: "icon-btn", type: "button", "aria-label": "刪除這一步", onclick: () => { rows.splice(rows.indexOf(row), 1); row.remove(); renum(); } }, "✕")));
-    row._num = num; row._get = () => ta.value.trim();
+    row._num = num; row._get = () => ta.value.trim() || null;
     rows.push(row); box.append(row); renum();
     if (focus) ta.focus();
   }
+  function addSection(text, focus) {
+    const row = sectionRow(text, rows, box, renum, focus);
+    row._move = (d) => move(row, d);
+    rows.push(row); box.append(row); renum();
+  }
   function move(row, d) {
     const i = rows.indexOf(row), j = i + d;
-    if (j < 0) return;
+    if (j < 0 || j >= rows.length) return;
     rows.splice(i, 1); rows.splice(j, 0, row); box.replaceChildren(...rows); renum();
   }
   (list.length ? list : ["", ""]).forEach(t => addRow(t));
   return {
     el: h("div", { style: "display:grid;gap:12px" }, box,
-      h("button", { class: "btn small", type: "button", style: "justify-self:start", onclick: () => addRow("", true) }, "＋ 加一個步驟")),
+      h("div", { class: "btn-row" },
+        h("button", { class: "btn small", type: "button", onclick: () => addRow("", true) }, "＋ 加一個步驟"),
+        h("button", { class: "btn small", type: "button", onclick: () => addSection("", true) }, "＋ 加分組標題"))),
     get: () => rows.map(r => r._get()).filter(Boolean),
     set(list) { rows.splice(0).forEach(r => r.remove()); (list.length ? list : ["", ""]).forEach(t => addRow(t)); renum(); },
   };
-}
-function chipPicker(opts, cur, label) {
+}function chipPicker(opts, cur, label) {
   let val = cur;
   const box = h("div", { class: "seg", role: "radiogroup", "aria-label": label });
   const draw = () => box.replaceChildren(...opts.map(o => h("button", { class: "fchip", type: "button", role: "radio",
@@ -1733,6 +1791,7 @@ const field = (label, ctl, hint) => h("div", { class: "field" }, h("span", { cla
 function versionFields(v) {
   const title = h("input", { class: "inp", value: v.title || "", maxlength: 40, "aria-label": "版本名稱" });
   const date = h("input", { class: "inp", type: "date", value: v.date || today() });
+  const servings = h("input", { class: "inp", value: v.servings || "", maxlength: 30, "aria-label": "這份食譜的份量" });
   const ing = ingredientEditor(v.ingredients || []);
   const steps = stepEditor(v.steps || []);
   const notes = h("textarea", { class: "inp", "aria-label": "製作心得" }, v.notes || "");
@@ -1741,7 +1800,7 @@ function versionFields(v) {
     el: [
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "VERSION · 版本資訊"),
         h("div", { class: "field-row" }, field("版本名稱", title), field("製作日期", date))),
-      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), ing.el),
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), field("份量", servings), ing.el),
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "STEPS · 製作步驟"), steps.el),
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "NOTES · 心得與照片"),
         field("製作心得", notes), field("成品照片", photos.el)),
@@ -1751,8 +1810,9 @@ function versionFields(v) {
       if (rec.ingredients.length) ing.set(rec.ingredients);
       if (rec.steps.length) steps.set(rec.steps);
       if (rec.notes && !notes.value.trim()) notes.value = rec.notes;
+      if (rec.servings && !servings.value.trim()) servings.value = rec.servings;
     },
-    get: () => ({ title: title.value.trim(), date: date.value || today(), ingredients: ing.get(), steps: steps.get(), notes: notes.value.trim(), photos: photos.st.ids.slice() }),
+    get: () => ({ title: title.value.trim(), date: date.value || today(), servings: servings.value.trim(), ingredients: ing.get(), steps: steps.get(), notes: notes.value.trim(), photos: photos.st.ids.slice() }),
   };
 }
 
@@ -1770,6 +1830,7 @@ function openRecipeEditor(r) {
   const fav = h("input", { type: "checkbox", checked: r ? !!r.favorite : false });
   const cover = photoField(r && r.coverId ? [r.coverId] : [], { single: true, label: "封面" });
   const memo = h("textarea", { class: "inp", "aria-label": "料理備註" }, r ? r.notes || "" : "");
+  const servings = h("input", { class: "inp", value: v ? v.servings || "" : "", maxlength: 30, "aria-label": "這份食譜的份量" });
   const ing = ingredientEditor(v ? v.ingredients || [] : []);
   const steps = stepEditor(v ? v.steps || [] : []);
   const err = h("p", { class: "err", hidden: true });
@@ -1783,9 +1844,9 @@ function openRecipeEditor(r) {
         h("label", { class: "toggle" }, fav, "加入我的收藏"),
         field("封面照片", cover.el),
         field("料理備註", memo)),
-      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), ing.el),
+      h("div", { class: "fieldset" }, h("div", { class: "legend" }, "INGREDIENTS · 材料"), field("份量", servings), ing.el),
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "STEPS · 製作步驟"), steps.el),
-      !isNew && vCount > 1 && v ? h("div", { class: "frame notice" }, "這裡會直接更新存檔室使用的 V" + v.n + "。想保留目前的配方，請改到實驗室按「從 V" + v.n + " 複製新版本」。") : null,
+      !isNew && vCount > 1 && v ? h("div", { class: "frame notice" }, "這裡會直接更新檔案室使用的 V" + v.n + "。想保留目前的配方，請改到實驗室按「從 V" + v.n + " 複製新版本」。") : null,
       err],
     foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), save],
   });
@@ -1799,17 +1860,17 @@ function openRecipeEditor(r) {
     try {
       if (isNew) {
         const rid = uid("r"), vid = uid("v");
-        await put("versions", vid, { recipeId: rid, n: 1, title: "存檔版本", date: today(), ingredients: ing.get(), steps: steps.get(), notes: "", photos: [], createdAt: now, updatedAt: now });
+        await put("versions", vid, { recipeId: rid, n: 1, title: "存檔版本", date: today(), servings: servings.value.trim(), ingredients: ing.get(), steps: steps.get(), notes: "", photos: [], createdAt: now, updatedAt: now });
         await put("recipes", rid, Object.assign(info, { difficulty: 0, archived: true, recommendedVersionId: vid, createdAt: now }));
         closeModal(); saveFx("NEW SAVE DATA!", n); go("recipe-" + rid);
       } else {
         if (v) {
-          const body = Object.assign({}, v, { ingredients: ing.get(), steps: steps.get(), updatedAt: now }); delete body.id;
+          const body = Object.assign({}, v, { servings: servings.value.trim(), ingredients: ing.get(), steps: steps.get(), updatedAt: now }); delete body.id;
           await put("versions", v.id, body);
           await patch("recipes", r.id, info);
         } else {
           const vid = uid("v");
-          await put("versions", vid, { recipeId: r.id, n: 1, title: "存檔版本", date: today(), ingredients: ing.get(), steps: steps.get(), notes: "", photos: [], createdAt: now, updatedAt: now });
+          await put("versions", vid, { recipeId: r.id, n: 1, title: "存檔版本", date: today(), servings: servings.value.trim(), ingredients: ing.get(), steps: steps.get(), notes: "", photos: [], createdAt: now, updatedAt: now });
           await patch("recipes", r.id, Object.assign(info, { recommendedVersionId: vid }));
         }
         cover.commit(); closeModal(); saveFx("SAVE COMPLETE!", n);
@@ -1827,7 +1888,7 @@ const IMPORT_UNITS = { "克": "g", "公克": "g", "g": "g", "kg": "kg", "公斤"
   "瓣": "瓣", "撮": "撮", "份": "份", "條": "條", "塊": "塊", "包": "包", "罐": "罐", "把": "把", "滴": "滴", "隻": "隻", "張": "張", "盒": "盒", "枝": "枝", "株": "株" };
 const IMPORT_CN_NUM = { "一": "1", "二": "2", "兩": "2", "三": "3", "四": "4", "五": "5", "六": "6", "七": "7", "八": "8", "九": "9", "十": "10", "半": "1/2" };
 function parseRecipeText(raw) {
-  const out = { name: "", ingredients: [], steps: [], notes: "" };
+  const out = { name: "", servings: "", ingredients: [], steps: [], notes: "" };
   const unitAlt = Object.keys(IMPORT_UNITS).sort((a, b) => b.length - a.length).map(u => u.replace(/\./g, "\\.")).join("|");
   const AMT = new RegExp("(\\d+(?:\\.\\d+)?(?:\\s*\\/\\s*\\d+)?|[一二兩三四五六七八九十半]+)\\s*(" + unitAlt + ")(?![a-z])", "i");
   const VAGUE = /(適量|少許|少量|一點點|酌量)/;
@@ -1870,7 +1931,28 @@ function parseRecipeText(raw) {
       const rest = line.replace(re, "").trim();
       return rest.length < 12 && !/^\d/.test(rest) && (!AMT.test(rest) || /^[（(].*[)）]$/.test(rest));
     };
-    if (isHead(HEAD_ING)) { mode = "ing"; continue; }
+    // group headings: "蛋糕體材料" / "糖霜作法" (switch list + start a group), or inside a list a short bracketed /
+    // colon-ended / "…體、…霜、…醬" line with no amount ("【糖霜】", "內餡：")
+    const cleanSec = (s) => s.replace(/[【】\[\]()（）:：#*]/g, "").replace(/的$/, "").trim();
+    const GENERIC = /^(製作|準備|主要|所需|基本|全部|材料|食材)$/;
+    const gIng = line.match(/^[\s#*【\[(（]*(.{1,10}?)的?(材料|食材|用料)[\s:：】\])）]*$/);
+    if (gIng && !GENERIC.test(cleanSec(gIng[1])) && !AMT.test(line)) { mode = "ing"; out.ingredients.push({ section: cleanSec(gIng[1]) }); continue; }
+    const gStep = line.match(/^[\s#*【\[(（]*(.{1,10}?)的?(作法|做法|步驟)[\s:：】\])）]*$/);
+    if (gStep && !GENERIC.test(cleanSec(gStep[1])) && !/^\d/.test(gStep[1])) { mode = "step"; numbered = false; out.steps.push({ section: cleanSec(gStep[1]) }); continue; }
+    if ((mode === "ing" || mode === "step") && line.length <= 14 && !AMT.test(line) && !VAGUE.test(line) && !STEP_NO.test(line) && !/[。，,！!？?]/.test(line)
+      && (/^[【\[(（].+[】\])）][:：]?$/.test(line) || /[:：]$/.test(line) || /(體|層|醬|霜|餡|底|部分|部份|裝飾|淋面|內餡|外皮|麵團|麵糊)$/.test(line))) {
+      const sec = { section: cleanSec(line) };
+      if (sec.section) { (mode === "ing" ? out.ingredients : out.steps).push(sec); if (mode === "step") numbered = false; continue; }
+    }
+    // servings: "份量：2人份", a bare "6吋1個" / "(4人份)" line, or the brackets of "材料（6吋1個）"
+    const sv = line.match(/^(份量|分量|份數|servings?|serves|yield)[\s:：]*(.+)$/i);
+    if (sv && !out.servings) { out.servings = sv[2].trim(); continue; }
+    if (!out.servings && out.name && /^[（(]?\s*(約\s*)?\d+(\.\d+)?\s*(人份|人|份|吋|寸|杯|個|塊|片|條)[\s\d吋寸個杯人份]*[)）]?$/.test(line)) { out.servings = line.replace(/[（()）]/g, "").trim(); continue; }
+    if (isHead(HEAD_ING)) {
+      const rest = line.replace(HEAD_ING, "").trim();
+      if (!out.servings && /^[（(].+[)）]$/.test(rest)) out.servings = rest.slice(1, -1).trim();
+      mode = "ing"; continue;
+    }
     if (isHead(HEAD_STEP)) { mode = "step"; numbered = false; continue; }
     if (isHead(HEAD_NOTE)) { mode = "note"; continue; }
     const stepNo = STEP_NO.test(line) && !looksIng(line.replace(STEP_NO, "").slice(0, 3));
@@ -1881,7 +1963,7 @@ function parseRecipeText(raw) {
       const body = line.replace(STEP_NO, "").replace(BULLET, "").replace(/([㐀-鿿]) +(?=\d)|(\d) +(?=[㐀-鿿])/g, "$1$2").trim();
       if (!body) continue;
       if (stepNo) { numbered = true; out.steps.push(body); mode = "step"; }
-      else if (numbered && out.steps.length) out.steps[out.steps.length - 1] += body;   // a wrapped line of the previous step
+      else if (numbered && out.steps.length && !isSection(out.steps[out.steps.length - 1])) out.steps[out.steps.length - 1] += body;   // a wrapped line of the previous step
       else out.steps.push(body);
       continue;
     }
@@ -1936,7 +2018,7 @@ function importPanel(onParsed) {
     const rec = parseRecipeText(ta.value);
     if (!rec.name && !rec.ingredients.length && !rec.steps.length) { msg.textContent = "讀不到內容，可以直接在上面修改文字再按一次「帶入表單」。"; return; }
     onParsed(rec);
-    msg.textContent = "已帶入：" + (rec.name ? "名稱、" : "") + rec.ingredients.length + " 項材料、" + rec.steps.length + " 個步驟。請往下檢查一下；文字改了可以再按一次「帶入表單」。";
+    msg.textContent = "已帶入：" + (rec.name ? "名稱、" : "") + (rec.servings ? "份量、" : "") + rec.ingredients.filter(x => !isSection(x)).length + " 項材料、" + rec.steps.filter(x => !isSection(x)).length + " 個步驟。請往下檢查一下；文字改了可以再按一次「帶入表單」。";
   };
   const file = h("input", { type: "file", accept: "image/*", hidden: true,
     onchange: async (e) => {
@@ -2026,7 +2108,7 @@ function openVersionEditor(r, v, mode) {
   const vs = versionsOf(r.id);
   const nextN = Math.max(0, ...vs.map(x => x.n || 0)) + 1;
   const base = mode === "edit" ? v
-    : mode === "copy" ? { title: "", date: today(), ingredients: (v.ingredients || []).map(x => Object.assign({}, x)), steps: (v.steps || []).slice(), notes: "", photos: [] }
+    : mode === "copy" ? { title: "", date: today(), servings: v.servings || "", ingredients: (v.ingredients || []).map(x => Object.assign({}, x)), steps: (v.steps || []).slice(), notes: "", photos: [] }
     : { title: nextN === 1 ? "初次製作" : "", date: today() };
   const usedBy = v ? [...S.logs.values()].filter(l => l.versionId === v.id).length : 0;
   const vf = versionFields(base);
@@ -2044,8 +2126,8 @@ function openVersionEditor(r, v, mode) {
       mode === "copy" ? h("div", { class: "frame cream notice" }, "已複製 V" + v.n + " 的材料與步驟，直接改要調整的地方就好。V" + v.n + " 本身不會被更動。") : null,
       mode === "edit" && usedBy ? h("div", { class: "frame notice warn" }, "這個版本已經有 " + usedBy + " 筆製作紀錄。如果配方比例有變，建議按「另存為 V" + nextN + "」，舊紀錄才能對應到當時的配方。") : null,
       ...vf.el,
-      arch ? h("label", { class: "toggle" }, makeRec, mode === "edit" ? "另存新版本時，同時設為存檔室的最終版本" : "同時設為存檔室的最終版本") : null,
-      arch && mode === "edit" && r.recommendedVersionId === v.id ? h("p", { class: "hint" }, "V" + v.n + " 是存檔室正在使用的版本，按「儲存」會一起更新存檔室的食譜。") : null,
+      arch ? h("label", { class: "toggle" }, makeRec, mode === "edit" ? "另存新版本時，同時設為檔案室的最終版本" : "同時設為檔案室的最終版本") : null,
+      arch && mode === "edit" && r.recommendedVersionId === v.id ? h("p", { class: "hint" }, "V" + v.n + " 是檔案室正在使用的版本，按「儲存」會一起更新檔案室的食譜。") : null,
       err],
     foot: [h("button", { class: "btn ghost", type: "button", onclick: () => m.close() }, "取消"), h("span", { class: "spacer" }), asNew, primary],
   });
@@ -2158,7 +2240,7 @@ function confirmClearSamples() {
       for (const v of versionsOf(r.id)) await remove("versions", v.id);
       await remove("recipes", r.id);
     }
-    toast("範例已清除，存檔室交給你了！");
+    toast("範例已清除，檔案室交給你了！");
   }, true);
 }
 

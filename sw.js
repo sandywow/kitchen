@@ -1,6 +1,6 @@
-// 小廚存檔室 service worker: makes the app open offline.
+// 小廚檔案室 service worker: makes the app open offline.
 // Bump VERSION whenever index.html changes so phones pick up the new copy.
-const VERSION = "tka-v7";
+const VERSION = "tka-v8";
 const SHELL = [
   "./",
   "./index.html",
