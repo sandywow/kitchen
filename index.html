@@ -775,7 +775,9 @@ function recommended(r) { const vs = versionsOf(r.id); return vs.find(v => v.id 
 const allRecipes = () => [...S.recipes.values()];
 // archived = shown in the archive as a final recipe; archived:false = still an experiment in the lab
 const isArchived = (r) => r.archived !== false;
-const archRecipes = () => allRecipes().filter(isArchived);
+// in the archive right now: archived, and not removed from the archive (the lab may still keep it in its records)
+const inArchive = (r) => isArchived(r) && !r.archiveHidden;
+const archRecipes = () => allRecipes().filter(inArchive);
 const byUpdated = (a, b) => (b.updatedAt || b.createdAt || "").localeCompare(a.updatedAt || a.createdAt || "");
 
 async function setMeta(id, value) { S.meta[id] = value; try { await idbPut("meta", { id, value }); } catch (e) {} }
@@ -862,6 +864,15 @@ async function boot() {
     rs.forEach(x => S.recipes.set(x.id, x)); vs.forEach(x => S.versions.set(x.id, x)); ls.forEach(x => S.logs.set(x.id, x));
     meta.forEach(m => { S.meta[m.id] = m.value; });
     if (!S.meta.seeded && !rs.length) await seedSamples();
+    // recipes made straight in the archive before that rule existed (one "存檔版本" version, no lab history) leave the lab too
+    for (const r of S.recipes.values()) {
+      if (r.archived === false || r.labHidden !== undefined) continue;
+      const vs = versionsOf(r.id);
+      if (vs.length === 1 && vs[0].title === "存檔版本" && !logsOf(r.id).length) {
+        const rec = Object.assign({}, r, { labHidden: true });
+        try { await idbPut("recipes", rec); S.recipes.set(r.id, rec); } catch (e) {}
+      }
+    }
     S.status = "ok";
   } catch (e) {
     S.status = "error";
@@ -1016,7 +1027,7 @@ function slot(r) {
     favButton(r));
 }
 function statusChip(r) {
-  return isArchived(r) ? h("span", { class: "chip sage" }, "已存檔") : h("span", { class: "chip warn" }, "實驗中");
+  return inArchive(r) ? h("span", { class: "chip sage" }, "已存檔") : isArchived(r) ? h("span", { class: "chip" }, "實驗紀錄") : h("span", { class: "chip warn" }, "實驗中");
 }
 function diffDots(n) {
   return h("span", { class: "diff", title: "難度 " + n + " / 3" }, "難度 ", [1, 2, 3].map(i => h("i", { class: i <= n ? "on" : "" })));
@@ -1242,7 +1253,7 @@ function notFound(back, label) {
 function pRecipe() {
   const r = S.recipes.get(routeArg);
   if (!r) return notFound("archive", "回到檔案室");
-  if (!isArchived(r)) return h("div", { class: "wrap" },
+  if (!inArchive(r)) return h("div", { class: "wrap" },
     emptyState("flask", "「" + (r.name || "") + "」還在實驗室裡。存入檔案室後，才會出現在這裡。",
       h("a", { class: "btn primary", href: "#lab-" + r.id }, "前往實驗室")));
   const c = CAT[r.category] || CAT.other;
@@ -1266,7 +1277,7 @@ function pRecipe() {
         h("div", { class: "d-actions" },
           h("button", { class: "btn primary", type: "button", onclick: () => openRecipeEditor(r) }, "編輯食譜"),
           h("button", { class: "btn sage", type: "button", onclick: () => backToLab(r) }, pimg("flask", "", ""), "到實驗室調整"),
-          h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, "刪除")))),
+          h("button", { class: "btn ghost", type: "button", onclick: () => confirmRemoveFromArchive(r) }, "刪除")))),
     v ? h("section", { class: "ver-panel frame" }, recipeBody(v))
       : emptyState("book", "這道料理還沒有填寫材料和步驟。",
           h("button", { class: "btn primary", type: "button", onclick: () => openRecipeEditor(r) }, "編輯食譜")));
@@ -1349,7 +1360,8 @@ function pLabItem() {
       h("div", { class: "d-actions" },
         h("button", { class: "btn primary", type: "button", onclick: () => openLogEditor(r, null, v) }, "＋ 記錄這次試做"),
         h("button", { class: "btn", type: "button", onclick: () => openLabInfoEditor(r) }, "編輯實驗資料"),
-        isArchived(r) ? h("a", { class: "btn ghost", href: "#recipe-" + r.id }, "看檔案頁 ▸") : null,
+        inArchive(r) ? h("a", { class: "btn ghost", href: "#recipe-" + r.id }, "看檔案頁 ▸")
+          : isArchived(r) ? h("button", { class: "btn ghost", type: "button", onclick: () => backToArchive(r) }, "放回檔案室") : null,
         isArchived(r)
           ? h("button", { class: "btn ghost", type: "button", onclick: () => confirmRemoveFromLab(r) }, "刪除紀錄")
           : h("button", { class: "btn ghost", type: "button", onclick: () => confirmDeleteRecipe(r) }, "刪除實驗"))),
@@ -1373,11 +1385,11 @@ function pLabItem() {
 }
 function versionPanel(r, v, rec, lg) {
   const usedBy = lg.filter(l => l.versionId === v.id).length;
-  const arch = isArchived(r);
+  const arch = inArchive(r);
   const isFinal = arch && rec && rec.id === v.id;
   const setFinal = async () => {
     try {
-      await patch("recipes", r.id, { recommendedVersionId: v.id, archived: true, updatedAt: new Date().toISOString() });
+      await patch("recipes", r.id, { recommendedVersionId: v.id, archived: true, archiveHidden: false, updatedAt: new Date().toISOString() });
       saveFx("SAVE COMPLETE!", arch ? "檔案室改用 V" + v.n : (r.name || "") + " 已存入檔案室");
       if (!arch) go("recipe-" + r.id);
     } catch (e) { toast(dbErr(e)); }
@@ -1876,7 +1888,8 @@ function openRecipeEditor(r) {
       if (isNew) {
         const rid = uid("r"), vid = uid("v");
         await put("versions", vid, { recipeId: rid, n: 1, title: "存檔版本", date: today(), servings: servings.value.trim(), ingredients: ing.get(), steps: steps.get(), notes: "", photos: [], createdAt: now, updatedAt: now });
-        await put("recipes", rid, Object.assign(info, { difficulty: 0, archived: true, recommendedVersionId: vid, createdAt: now }));
+        // made straight in the archive: it stays out of the lab's records until "到實驗室調整" brings it in
+        await put("recipes", rid, Object.assign(info, { difficulty: 0, archived: true, labHidden: true, recommendedVersionId: vid, createdAt: now }));
         closeModal(); saveFx("NEW SAVE DATA!", n); go("recipe-" + rid);
       } else {
         if (v) {
@@ -2127,7 +2140,7 @@ function openVersionEditor(r, v, mode) {
     : { title: nextN === 1 ? "初次製作" : "", date: today() };
   const usedBy = v ? [...S.logs.values()].filter(l => l.versionId === v.id).length : 0;
   const vf = versionFields(base);
-  const arch = isArchived(r);
+  const arch = inArchive(r);
   // archived recipes: a new version only replaces what the archive shows when you say so
   const makeRec = h("input", { type: "checkbox", checked: false });
   const err = h("p", { class: "err", hidden: true });
@@ -2235,7 +2248,23 @@ function confirmDeleteRecipe(r) {
 }
 // lab records: remove an archived recipe from the lab only — its tries (logs) and the versions the archive doesn't use
 // are deleted, the archive keeps the recipe and its final version
+// archive page: remove a recipe from the archive only. If the lab still has it in its records, the lab keeps everything
+// (versions, tries, photos); if it isn't in the lab, it's deleted for good.
+function confirmRemoveFromArchive(r) {
+  if (r.labHidden || !isArchived(r)) return confirmDeleteRecipe(r);
+  confirmBox("從檔案室刪除「" + (r.name || "") + "」？", "", "從檔案室刪除", async () => {
+    await patch("recipes", r.id, { archiveHidden: true, updatedAt: new Date().toISOString() });
+    go("archive"); toast("已從檔案室刪除，實驗室還留著。");
+  }, true);
+}
+// lab page: put a recipe that was removed from the archive back in
+async function backToArchive(r) {
+  try { await patch("recipes", r.id, { archiveHidden: false, updatedAt: new Date().toISOString() }); saveFx("SAVE COMPLETE!", (r.name || "") + " 已放回檔案室"); }
+  catch (e) { toast(dbErr(e)); }
+}
 function confirmRemoveFromLab(r) {
+  // already gone from the archive: removing it from the lab too means deleting it
+  if (r.archiveHidden) return confirmDeleteRecipe(r);
   const fin = recommended(r);
   const extra = versionsOf(r.id).filter(v => !fin || v.id !== fin.id), lg = logsOf(r.id);
   confirmBox("從實驗室刪除「" + (r.name || "") + "」？", "", "從實驗室刪除", async (say) => {
