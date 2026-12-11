@@ -1597,14 +1597,15 @@ async function importBackup(file) {
 
 /* ---------------- modal infra ---------------- */
 let openModalEl = null;
-function modal({ title, en, body, foot, narrow, onClose, lab }) {
+function modal({ title, en, body, foot, narrow, onClose, lab, bare }) {
   closeModal(true);
   const bg = h("div", { class: "modal-bg", role: "presentation" });
   const box = h("div", { class: "modal" + (narrow ? " narrow" : "") + (lab ? " lab" : ""), role: "dialog", "aria-modal": "true", "aria-label": title },
     h("div", { class: "modal-head" },
       h("h2", null, en ? h("span", { class: "pixel-label" }, en) : null, title),
       h("button", { class: "icon-btn", type: "button", "aria-label": "關閉", style: "width:44px;height:44px", onclick: () => close() }, "✕")),
-    h("div", { class: "modal-body" }, body),
+    // bare: a title-and-buttons dialog — the body band stays hidden until there is something to show in it
+    h("div", { class: "modal-body", hidden: !!bare }, body),
     foot ? h("div", { class: "modal-foot" }, foot) : null);
   bg.append(box);
   const close = () => { if (onClose) onClose(); closeModal(); };
@@ -1628,13 +1629,14 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && openModa
 function confirmBox(title, text, okLabel, action, danger) {
   const msg = h("p", { class: "hint", "aria-live": "polite" });
   const ok = h("button", { class: "btn " + (danger ? "danger" : "primary"), type: "button" }, okLabel);
-  const m = modal({ title, en: danger ? "WARNING" : "CONFIRM", narrow: true,
+  const m = modal({ title, en: danger ? "WARNING" : "CONFIRM", narrow: true, bare: !text,
     body: [text ? h("p", { style: "margin:0" }, text) : null, msg],
     foot: [h("button", { class: "btn ghost", type: "button", onclick: () => closeModal() }, "取消"), ok] });
   ok.addEventListener("click", async () => {
     ok.disabled = true;
-    try { await action((t) => { msg.textContent = t; }); m.close(); }
-    catch (e) { msg.textContent = dbErr(e); msg.className = "err"; ok.disabled = false; }
+    const bodyEl = m.box.querySelector(".modal-body");
+    try { await action((t) => { msg.textContent = t; bodyEl.hidden = false; }); m.close(); }
+    catch (e) { msg.textContent = dbErr(e); msg.className = "err"; bodyEl.hidden = false; ok.disabled = false; }
   });
 }
 
