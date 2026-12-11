@@ -1629,7 +1629,7 @@ function confirmBox(title, text, okLabel, action, danger) {
   const msg = h("p", { class: "hint", "aria-live": "polite" });
   const ok = h("button", { class: "btn " + (danger ? "danger" : "primary"), type: "button" }, okLabel);
   const m = modal({ title, en: danger ? "WARNING" : "CONFIRM", narrow: true,
-    body: [h("p", { style: "margin:0" }, text), msg],
+    body: [text ? h("p", { style: "margin:0" }, text) : null, msg],
     foot: [h("button", { class: "btn ghost", type: "button", onclick: () => closeModal() }, "取消"), ok] });
   ok.addEventListener("click", async () => {
     ok.disabled = true;
@@ -2221,7 +2221,7 @@ function openLogEditor(r, log, preferV) {
 function confirmDeleteRecipe(r) {
   const vs = versionsOf(r.id), lg = logsOf(r.id);
   const fromLab = routeName === "labitem";
-  confirmBox("刪除「" + (r.name || "") + "」？", "這會一併刪除 " + vs.length + " 個食譜版本、" + lg.length + " 筆製作紀錄和所有照片，而且無法復原。", "永久刪除", async (say) => {
+  confirmBox("刪除「" + (r.name || "") + "」？", "", "永久刪除", async (say) => {
     say("刪除中…");
     const photos = [r.coverId].concat(...vs.map(v => v.photos || []), ...lg.map(l => l.photos || []));
     for (const l of lg) await remove("logs", l.id);
@@ -2236,9 +2236,7 @@ function confirmDeleteRecipe(r) {
 function confirmRemoveFromLab(r) {
   const fin = recommended(r);
   const extra = versionsOf(r.id).filter(v => !fin || v.id !== fin.id), lg = logsOf(r.id);
-  confirmBox("從實驗室刪除「" + (r.name || "") + "」？",
-    "檔案室裡的這道料理和它的食譜會保留。會刪除的是實驗過程：" + extra.length + " 個舊版本、" + lg.length + " 筆試做紀錄和它們的照片，無法復原。",
-    "從實驗室刪除", async (say) => {
+  confirmBox("從實驗室刪除「" + (r.name || "") + "」？", "", "從實驗室刪除", async (say) => {
       say("刪除中…");
       const photos = [].concat(...extra.map(v => v.photos || []), ...lg.map(l => l.photos || []));
       for (const l of lg) await remove("logs", l.id);
@@ -2254,7 +2252,7 @@ async function backToLab(r) {
   go("lab-" + r.id);
 }
 function confirmDeleteVersion(r, v, usedBy) {
-  confirmBox("刪除 V" + v.n + "？", (usedBy ? "有 " + usedBy + " 筆製作紀錄用過這個版本，紀錄會保留並標示為「V" + v.n + "（已刪除）」。" : "") + "這個版本的材料、步驟和照片會被刪除，無法復原。", "刪除 V" + v.n, async () => {
+  confirmBox("刪除 V" + v.n + "？", "", "刪除 V" + v.n, async () => {
     const rest = versionsOf(r.id).filter(x => x.id !== v.id);
     if (r.recommendedVersionId === v.id) await patch("recipes", r.id, { recommendedVersionId: rest[rest.length - 1].id, updatedAt: new Date().toISOString() });
     await remove("versions", v.id);
@@ -2264,7 +2262,7 @@ function confirmDeleteVersion(r, v, usedBy) {
   }, true);
 }
 function confirmDeleteLog(l) {
-  confirmBox("刪除這筆製作紀錄？", fmtDate(l.date) + " 的紀錄和照片會被刪除，食譜版本不受影響。", "刪除紀錄", async () => {
+  confirmBox("刪除這筆製作紀錄？", "", "刪除紀錄", async () => {
     await remove("logs", l.id); await dropPhotos(l.photos || []); toast("紀錄已刪除。");
   }, true);
 }
