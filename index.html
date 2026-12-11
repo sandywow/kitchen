@@ -1685,6 +1685,8 @@ function ingredientEditor(list) {
       box,
       h("button", { class: "btn small", type: "button", style: "justify-self:start", onclick: () => addRow({}, true) }, "＋ 加一項材料")),
     get: () => rows.map(r => r._get()).filter(x => x.name || x.amount),
+    // replace every row (used by the recipe import)
+    set(list) { rows.splice(0).forEach(r => r.remove()); (list.length ? list : [{}, {}, {}]).forEach(it => addRow(it)); },
   };
 }
 function stepEditor(list) {
@@ -1712,6 +1714,7 @@ function stepEditor(list) {
     el: h("div", { style: "display:grid;gap:12px" }, box,
       h("button", { class: "btn small", type: "button", style: "justify-self:start", onclick: () => addRow("", true) }, "＋ 加一個步驟")),
     get: () => rows.map(r => r._get()).filter(Boolean),
+    set(list) { rows.splice(0).forEach(r => r.remove()); (list.length ? list : ["", ""]).forEach(t => addRow(t)); renum(); },
   };
 }
 function chipPicker(opts, cur, label) {
@@ -1745,6 +1748,11 @@ function versionFields(v) {
         field("製作心得", notes), field("成品照片", photos.el)),
     ],
     photos,
+    fill(rec) {
+      if (rec.ingredients.length) ing.set(rec.ingredients);
+      if (rec.steps.length) steps.set(rec.steps);
+      if (rec.notes && !notes.value.trim()) notes.value = rec.notes;
+    },
     get: () => ({ title: title.value.trim(), date: date.value || today(), ingredients: ing.get(), steps: steps.get(), notes: notes.value.trim(), photos: photos.st.ids.slice() }),
   };
 }
@@ -1812,6 +1820,157 @@ function openRecipeEditor(r) {
   });
 }
 
+/* ---------------- recipe import: paste text (the phone's own "copy text from photo") or scan a screenshot ----------------
+   Both end up as plain text, which parseRecipeText() splits into a name, ingredients (name / amount / unit), steps and notes.
+   Scanning runs Tesseract.js on the phone (loaded from a CDN on first use; its Traditional Chinese data, ~10-20 MB, is
+   cached by the browser after the first scan). Nothing is uploaded anywhere. */
+const IMPORT_UNITS = { "克": "g", "公克": "g", "g": "g", "kg": "kg", "公斤": "kg", "毫升": "ml", "ml": "ml", "mL": "ml", "cc": "ml", "c.c.": "ml", "l": "L", "L": "L", "公升": "L",
+  "湯匙": "大匙", "大匙": "大匙", "tbsp": "大匙", "茶匙": "小匙", "小匙": "小匙", "tsp": "小匙", "匙": "匙", "杯": "杯", "顆": "顆", "個": "個", "片": "片", "根": "根",
+  "瓣": "瓣", "撮": "撮", "份": "份", "條": "條", "塊": "塊", "包": "包", "罐": "罐", "把": "把", "滴": "滴", "隻": "隻", "張": "張", "盒": "盒", "枝": "枝", "株": "株" };
+const IMPORT_CN_NUM = { "一": "1", "二": "2", "兩": "2", "三": "3", "四": "4", "五": "5", "六": "6", "七": "7", "八": "8", "九": "9", "十": "10", "半": "1/2" };
+function parseRecipeText(raw) {
+  const out = { name: "", ingredients: [], steps: [], notes: "" };
+  const unitAlt = Object.keys(IMPORT_UNITS).sort((a, b) => b.length - a.length).map(u => u.replace(/\./g, "\\.")).join("|");
+  const AMT = new RegExp("(\\d+(?:\\.\\d+)?(?:\\s*\\/\\s*\\d+)?|[一二兩三四五六七八九十半]+)\\s*(" + unitAlt + ")(?![a-z])", "i");
+  const VAGUE = /(適量|少許|少量|一點點|酌量)/;
+  const HEAD_ING = /^[\s#*【\[(（]*(材料|食材|用料|配料|醬料|淋醬|ingredients?)[\s:：】\])）]*/i;
+  const HEAD_STEP = /^[\s#*【\[(（]*(步驟|作法|做法|製作方法|製作步驟|方法|steps?|directions?|instructions?|method)[\s:：】\])）]*/i;
+  const HEAD_NOTE = /^[\s#*【\[(（]*(備註|小撇步|小技巧|tips?|心得|筆記|注意事項)[\s:：】\])）]*/i;
+  const STEP_NO = /^\s*(?:步驟\s*|step\s*)?(\d{1,2}|[①②③④⑤⑥⑦⑧⑨⑩])\s*[.、:：)）\]]?\s*/i;
+  const BULLET = /^[\s•・·●○▪■□◆◇\-–—*✓✔]+/;
+  const lines = String(raw || "")
+    .replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0))
+    .replace(/[　\t]/g, " ")
+    // OCR tends to put spaces between Chinese characters
+    .replace(/([㐀-鿿＀-￯]) +(?=[㐀-鿿＀-￯])/g, "$1")
+    .split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let mode = "", numbered = false;
+  const notes = [];
+  const pushIng = (seg) => {
+    let s = seg.replace(BULLET, "").trim();
+    if (!s) return;
+    const m = s.match(AMT);
+    let name = s, amount = "", unit = "";
+    if (m) {
+      amount = m[1].replace(/\s+/g, "");
+      if (IMPORT_CN_NUM[amount] !== undefined) amount = IMPORT_CN_NUM[amount];
+      unit = IMPORT_UNITS[m[2]] || IMPORT_UNITS[m[2].toLowerCase()] || m[2];
+      name = (s.slice(0, m.index) + " " + s.slice(m.index + m[0].length));
+    } else {
+      const v = s.match(VAGUE);
+      if (v) { unit = "適量"; name = s.replace(VAGUE, " "); }
+    }
+    name = name.replace(/[:：…\.。，,、]+/g, " ").replace(/\s+/g, " ").trim();
+    if (name || amount) out.ingredients.push({ name, amount, unit });
+  };
+  const looksIng = (l) => AMT.test(l) || VAGUE.test(l);
+  for (const line of lines) {
+    // a heading line: starts with the heading word; what's left is short, isn't a step number, and has no amounts
+    // unless they're in brackets ("材料（6吋1個）")
+    const isHead = (re) => {
+      if (!re.test(line)) return false;
+      const rest = line.replace(re, "").trim();
+      return rest.length < 12 && !/^\d/.test(rest) && (!AMT.test(rest) || /^[（(].*[)）]$/.test(rest));
+    };
+    if (isHead(HEAD_ING)) { mode = "ing"; continue; }
+    if (isHead(HEAD_STEP)) { mode = "step"; numbered = false; continue; }
+    if (isHead(HEAD_NOTE)) { mode = "note"; continue; }
+    const stepNo = STEP_NO.test(line) && !looksIng(line.replace(STEP_NO, "").slice(0, 3));
+    if (!out.name && !mode && !looksIng(line) && !stepNo && line.length <= 30) { out.name = line.replace(BULLET, "").replace(/[【】\[\]]/g, "").trim(); continue; }
+    if (mode === "note") { notes.push(line); continue; }
+    if (mode === "step" || (mode !== "ing" && stepNo) || (mode === "ing" && stepNo && !looksIng(line))) {
+      // (OCR also spaces out numbers inside sentences: "烤 170 度" → "烤170度")
+      const body = line.replace(STEP_NO, "").replace(BULLET, "").replace(/([㐀-鿿]) +(?=\d)|(\d) +(?=[㐀-鿿])/g, "$1$2").trim();
+      if (!body) continue;
+      if (stepNo) { numbered = true; out.steps.push(body); mode = "step"; }
+      else if (numbered && out.steps.length) out.steps[out.steps.length - 1] += body;   // a wrapped line of the previous step
+      else out.steps.push(body);
+      continue;
+    }
+    if (mode === "ing" || looksIng(line)) {
+      // several items on one line ("糖 20g、鹽 1小匙")
+      let parts = line.split(/[、，,；;]|\s{2,}/).filter(p => p.trim());
+      if (parts.length < 2) {
+        // only single spaces between items ("芒果200g 牛奶150ml 冰塊 適量"): group words until each piece has an amount
+        const words = line.split(/\s+/), groups = []; let cur = "";
+        words.forEach(w => { cur = cur ? cur + " " + w : w; if (looksIng(cur)) { groups.push(cur); cur = ""; } });
+        if (cur) { if (groups.length) groups[groups.length - 1] += " " + cur; else groups.push(cur); }
+        parts = groups;
+      }
+      if (parts.length > 1 && parts.filter(looksIng).length > 1) parts.forEach(pushIng); else pushIng(line);
+      continue;
+    }
+    // long sentences without a heading are most likely steps; anything else goes to the notes
+    if (line.length >= 12 && /[。，,]/.test(line)) out.steps.push(line.replace(BULLET, "").trim()); else notes.push(line);
+  }
+  out.notes = notes.join("\n");
+  return out;
+}
+// Tesseract.js, loaded only when someone scans a screenshot
+let ocrLib = null;
+function loadOcr() {
+  if (!ocrLib) ocrLib = new Promise((ok, no) => {
+    const s = h("script", { src: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" });
+    s.onload = () => window.Tesseract ? ok(window.Tesseract) : no(new Error("ocr"));
+    s.onerror = () => { ocrLib = null; no(new Error("ocr-load")); };
+    document.head.append(s);
+  });
+  return ocrLib;
+}
+async function ocrImage(file, say) {
+  const T = await loadOcr();
+  const worker = await T.createWorker(["chi_tra", "eng"], 1, {
+    logger: (m) => {
+      if (m.status === "recognizing text") say("辨識中… " + Math.round((m.progress || 0) * 100) + "%");
+      else if (/load|download|initializ/i.test(m.status || "")) say("準備辨識資料（第一次會比較久）… " + (m.progress ? Math.round(m.progress * 100) + "%" : ""));
+    },
+  });
+  try { const r = await worker.recognize(file); return (r && r.data && r.data.text) || ""; }
+  finally { worker.terminate(); }
+}
+// the import box at the top of the new-experiment form; onParsed gets the parsed recipe
+function importPanel(onParsed) {
+  const ta = h("textarea", { class: "inp", rows: 6, placeholder: "把食譜文字貼在這裡，或用「掃描截圖」讀進來…", "aria-label": "食譜文字" });
+  const msg = h("p", { class: "hint", "aria-live": "polite" });
+  const area = h("div", { class: "import-area", hidden: true }, ta,
+    h("div", { class: "btn-row" }, h("button", { class: "btn small primary", type: "button", onclick: () => apply() }, "▸ 帶入表單")), msg);
+  const apply = () => {
+    const rec = parseRecipeText(ta.value);
+    if (!rec.name && !rec.ingredients.length && !rec.steps.length) { msg.textContent = "讀不到內容，可以直接在上面修改文字再按一次「帶入表單」。"; return; }
+    onParsed(rec);
+    msg.textContent = "已帶入：" + (rec.name ? "名稱、" : "") + rec.ingredients.length + " 項材料、" + rec.steps.length + " 個步驟。請往下檢查一下；文字改了可以再按一次「帶入表單」。";
+  };
+  const file = h("input", { type: "file", accept: "image/*", hidden: true,
+    onchange: async (e) => {
+      const f = e.target.files[0]; e.target.value = "";
+      if (!f) return;
+      area.hidden = false; scanBtn.disabled = true;
+      msg.textContent = "準備辨識…";
+      try {
+        if (!navigator.onLine && !ocrLib) throw new Error("offline");
+        const text = await ocrImage(f, (s) => { msg.textContent = s; });
+        ta.value = text.trim();
+        if (!ta.value) msg.textContent = "這張圖讀不到文字，換一張清楚一點的截圖試試。";
+        else apply();
+      } catch (err) {
+        msg.textContent = err && err.message === "offline" ? "第一次掃描需要網路來下載辨識資料，請連上網路再試。" : "掃描失敗了，請再試一次，或改用「貼上文字」。";
+      } finally { scanBtn.disabled = false; }
+    } });
+  const scanBtn = h("button", { class: "btn small", type: "button", onclick: () => file.click() }, "🖼︎ 掃描截圖");
+  const pasteBtn = h("button", { class: "btn small", type: "button", onclick: async () => {
+    area.hidden = false;
+    try {
+      const text = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : "";
+      if (text && text.trim()) { ta.value = text; apply(); return; }
+    } catch (e) {}
+    msg.textContent = "在上面的框框長按、選「貼上」，再按「帶入表單」。";
+    ta.focus();
+  } }, "📋 貼上文字");
+  return h("div", { class: "fieldset" }, h("div", { class: "legend" }, "IMPORT · 匯入食譜（選用）"),
+    h("p", { class: "hint", style: "margin:0" }, "在相簿的截圖上長按文字、全選並拷貝，回來按「貼上文字」；或直接「掃描截圖」讓 App 讀字。"),
+    h("div", { class: "btn-row" }, pasteBtn, scanBtn, file), area);
+}
+
 /* Lab: start a new experiment (not shown in the archive until saved there) */
 function openNewExperiment() {
   if (S.status !== "ok") { toast("存檔空間還沒準備好，請稍等一下。"); return; }
@@ -1824,6 +1983,7 @@ function openNewExperiment() {
     title: "開始新實驗", en: "NEW EXPERIMENT", lab: true,
     onClose: () => vf.photos.rollback(),
     body: [
+      importPanel((rec) => { if (rec.name && !name.value.trim()) name.value = rec.name.slice(0, 80); vf.fill(rec); }),
       h("div", { class: "fieldset" }, h("div", { class: "legend" }, "BASIC · 基本資料"),
         field("料理名稱", name), field("分類", cat.el)),
       ...vf.el, err],
