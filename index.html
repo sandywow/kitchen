@@ -142,7 +142,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 }
 .topnav a[aria-current="page"] { color: var(--ink); background: var(--cream); }
 .top-add { display: none; }
-.top-backup { margin-left: auto; }
+.top-timer { margin-left: auto; }
+.top-backup { margin-left: 0; }
 @media (min-width: 860px) { .topnav { display: flex; } .top-add { display: inline-flex; } .top-backup { display: none; } }
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -321,7 +322,44 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .steps li::before { counter-increment: s; content: counter(s); font-family: var(--f-display); font-size: 16px; display: grid; place-items: center; width: 30px; height: 30px; background: var(--wood); color: var(--paper);
   box-shadow: 0 -2px 0 0 var(--line), 0 2px 0 0 var(--line), -2px 0 0 0 var(--line), 2px 0 0 0 var(--line); }
 .steps li p { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 62ch; }
-.note-box { padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.steps li > div { min-width: 0; }
+.steps li > div p { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 62ch; }
+.timer-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.timer-chip { font: inherit; font-size: 13px; padding: 3px 9px; border: 2px solid var(--ink, #14101c); background: var(--lamp, #ffc46b); color: #2a1a10; cursor: pointer; box-shadow: 2px 2px 0 rgba(0,0,0,.35); }
+.timer-chip:active { transform: translate(2px, 2px); box-shadow: none; }
+.timer-chips.big .timer-chip { font-size: 18px; padding: 8px 14px; }
+.timer-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tab-h, 0px) + 12px); z-index: 86; display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100vw - 24px)); }
+.timer-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.timer-item .tm-time { font-family: var(--f-display); font-size: 20px; min-width: 70px; color: var(--lamp, #ffc46b); }
+.timer-item .tm-label { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timer-item.done { animation: tmPulse 1s steps(2) infinite; }
+.timer-item.done .tm-time { color: #ff8a6b; }
+@keyframes tmPulse { 50% { filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { .timer-item.done { animation: none; } }
+.cook { position: fixed; inset: 0; z-index: 80; background: var(--night, #141b2e); color: var(--paper, #f4e9d2); display: flex; flex-direction: column; gap: 14px; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.cook-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cook-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cook-title b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cook-progress { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cook-tag { color: var(--lamp, #ffc46b); font-weight: 700; }
+.cook-bar { flex-basis: 100%; height: 10px; border: 2px solid #0a0d18; background: #222b44; }
+.cook-bar i { display: block; height: 100%; background: var(--lamp, #ffc46b); }
+.cook-step { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; max-width: 760px; width: 100%; margin: 0 auto; }
+.cook-step p { margin: 0; font-size: clamp(22px, 5.6vw, 30px); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cook-ings { padding: 12px 14px; max-width: 760px; width: 100%; margin: 0 auto; }
+.cook-ings-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.cook-ings ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cook-ings li { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; border-bottom: 1px dashed rgba(255,255,255,.12); padding: 3px 0; }
+.cook-ings li.sec { color: var(--lamp, #ffc46b); font-weight: 700; border: 0; padding-top: 8px; }
+.cook-foot { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; max-width: 760px; width: 100%; margin: 0 auto; }
+.cook-foot .btn { justify-content: center; min-height: 48px; }
+.cook .timer-chip { font-size: 18px; }
+/* in cooking mode the running timers move to the top, clear of the step buttons */
+.timer-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.timer-presets .timer-chip { font-size: 15px; padding: 10px 4px; }
+.timer-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+body.cooking .timer-bar { bottom: auto; top: calc(10px + env(safe-area-inset-top, 0px)); }
+body.cooking .cook { padding-top: calc(14px + var(--tm-h, 0px) + env(safe-area-inset-top, 0px)); }.note-box { padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-box .pixel-label { display: block; margin-bottom: 4px; color: var(--wood); }
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
 .photos button { padding: 0; border: 0; cursor: zoom-in; aspect-ratio: 1; overflow: hidden; background: var(--night-3); max-width: 100%; }
@@ -629,6 +667,7 @@ body.lab-mode .tabbar a.add-tab span:last-child { color: var(--arcane); }
       <span class="stack"><b>小廚檔案室</b><span>TINY KITCHEN ARCHIVE</span></span>
     </a>
     <nav class="topnav" id="topnav" aria-label="主要導覽"></nav>
+    <button class="btn ghost small top-timer" id="topTimer" type="button" aria-label="計時器">⏱ 計時</button>
     <a class="btn ghost small top-backup" href="#backup" aria-label="備份">備份</a>
     <button class="btn primary small top-add" id="topAdd" type="button">＋ 新增料理</button>
   </div>
@@ -864,6 +903,7 @@ async function boot() {
     rs.forEach(x => S.recipes.set(x.id, x)); vs.forEach(x => S.versions.set(x.id, x)); ls.forEach(x => S.logs.set(x.id, x));
     meta.forEach(m => { S.meta[m.id] = m.value; });
     if (!S.meta.seeded && !rs.length) await seedSamples();
+    if (!S.meta.timerDemo) await seedTimerDemo();
     // recipes made straight in the archive before that rule existed (one "存檔版本" version, no lab history) leave the lab too
     for (const r of S.recipes.values()) {
       if (r.archived === false || r.labHidden !== undefined) continue;
@@ -1434,11 +1474,13 @@ function recipeBody(v) {
         })) : h("p", { class: "hint" }, "這個版本沒有填寫材料。"),
       ),
       (v.steps || []).some(s => !isSection(s)) ? h("div", null,
-        h("div", { class: "block-title" }, h("h3", null, "步驟", h("span", { class: "pixel-label" }, "STEPS"))),
-        stepGroups(v.steps)) : null);
+        h("div", { class: "block-title" }, h("h3", null, "步驟", h("span", { class: "pixel-label" }, "STEPS")),
+          h("button", { class: "btn small primary", type: "button", onclick: () => openCookMode(v) }, "▶ 開始做")),
+        stepGroups(v.steps, recipeLabel(v))) : null);
 }
+const recipeLabel = (v) => { const r = S.recipes.get(v.recipeId); return r ? r.name || "" : ""; };
 // steps, split at group headings: each group gets its heading and its own list (numbered from 1)
-function stepGroups(steps) {
+function stepGroups(steps, label) {
   const groups = [];
   steps.forEach(s => {
     if (isSection(s)) groups.push({ title: s.section, items: [] });
@@ -1446,8 +1488,194 @@ function stepGroups(steps) {
   });
   return h("div", { class: "step-groups" }, groups.filter(g => g.title || g.items.length).map(g => h("div", { class: "step-group" },
     g.title ? h("h4", { class: "grp-title" }, g.title) : null,
-    g.items.length ? h("ol", { class: "steps" }, g.items.map(s => h("li", null, h("p", null, s)))) : null)));
-}function photoGrid(ids) {
+    g.items.length ? h("ol", { class: "steps" }, g.items.map((s, i) => h("li", null,
+      h("div", null, h("p", null, s), timerChips(s, (label ? label + " · " : "") + (g.title ? g.title + " " : "") + "步驟 " + (i + 1)))))) : null)));
+}
+
+/* ---------------- step timers ----------------
+   Times written in a step ("烤 35 分鐘", "靜置半小時", "1小時30分") become ⏱ buttons. Running timers live in a bar at the
+   bottom of the screen, keep going across pages (their end times are kept on this device, so a reload doesn't lose them),
+   and beep + vibrate when they're up. A phone that's locked or has the app in the background can't ring on time: the
+   alarm goes off as soon as the app is open again (cooking mode keeps the screen on so this doesn't happen). */
+const CN_DIGIT = { "零": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9 };
+function cnNumber(s) {
+  if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s);
+  if (s === "半") return 0.5;
+  let n = 0, cur = 0;
+  for (const ch of s) {
+    if (ch === "十") { n += (cur || 1) * 10; cur = 0; }
+    else if (CN_DIGIT[ch] !== undefined) cur = CN_DIGIT[ch];
+    else if (ch === "半") cur += 0.5;
+    else return NaN;
+  }
+  return n + cur;
+}
+// durations (in seconds) found in a step: "35分鐘", "30-35 分" (the first number), "1小時30分", "1個半小時", "半小時", "90秒", "10 min"
+function findDurations(text) {
+  const out = [], N = "(\\d+(?:\\.\\d+)?|[零一二兩三四五六七八九十]+)";
+  const re = new RegExp(
+    N + "\\s*(?:個)?\\s*(半)?\\s*(?:小時|鐘頭|hours?|hrs?)(?:\\s*" + N + "\\s*(?:分鐘|分|min))?" +   // 1-3: hours (+ 半) (+ minutes)
+    "|(?:^|[^\\d])(半)\\s*(?:個)?\\s*(?:小時|鐘頭)" +                                                    // 4: 半小時
+    "|" + N + "\\s*(?:[-~～到至]\\s*" + N + "\\s*)?(分鐘|分(?![鐘享開次批量段之厚熟滿飽])|min(?:ute)?s?|秒鐘|秒|sec(?:ond)?s?)",  // 5-7: minutes / seconds
+    "gi");
+  let m;
+  while ((m = re.exec(text))) {
+    let sec = 0;
+    if (m[1] !== undefined) { sec = cnNumber(m[1]) * 3600 + (m[2] ? 1800 : 0) + (m[3] !== undefined ? cnNumber(m[3]) * 60 : 0); }
+    else if (m[4]) sec = 1800;
+    else if (m[5] !== undefined) { const v = cnNumber(m[5]); sec = /秒|sec/i.test(m[7]) ? v : v * 60; }
+    if (isFinite(sec) && sec >= 5 && sec <= 24 * 3600) out.push({ sec: Math.round(sec), text: m[0].trim() });
+  }
+  return out;
+}
+const fmtClock = (s) => { s = Math.max(0, Math.round(s)); const hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60; return (hh ? hh + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(ss).padStart(2, "0"); };
+const fmtDur = (s) => s % 3600 === 0 ? s / 3600 + " 小時" : s >= 3600 ? Math.floor(s / 3600) + " 小時 " + Math.round(s % 3600 / 60) + " 分" : s % 60 === 0 ? s / 60 + " 分鐘" : s < 60 ? s + " 秒" : Math.floor(s / 60) + " 分 " + (s % 60) + " 秒";
+function timerChips(text, label, big) {
+  const ds = findDurations(text);
+  if (!ds.length) return null;
+  return h("div", { class: "timer-chips" + (big ? " big" : "") }, ds.map(d =>
+    h("button", { class: "timer-chip", type: "button", "aria-label": "開始計時 " + fmtDur(d.sec), onclick: (e) => { e.stopPropagation(); startTimer(label, d.sec); } }, "⏱ " + fmtDur(d.sec))));
+}
+let timers = (() => { try { return (JSON.parse(lsGet("tka-timers") || "[]") || []).filter(x => x && x.end > Date.now() - 3600e3); } catch (e) { return []; } })();
+let timerTick = 0, audioCtx = null, lastBeep = 0;
+const saveTimers = () => lsSet("tka-timers", JSON.stringify(timers));
+function startTimer(label, sec) {
+  // the tap also unlocks sound on phones that only allow audio after a touch
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.resume) audioCtx.resume(); } catch (e) {}
+  timers.push({ id: uid("tm"), label: label || "計時器", total: sec, end: Date.now() + sec * 1000, rang: false });
+  saveTimers(); drawTimers();
+  toast("開始計時 " + fmtDur(sec));
+}
+function beep() {
+  lastBeep = Date.now();
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const o = audioCtx.createOscillator(), gn = audioCtx.createGain(), t0 = now + i * 0.35;
+      o.type = "square"; o.frequency.value = 880;
+      gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.25);
+      o.connect(gn); gn.connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.3);
+    }
+  } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {}
+}
+function drawTimers() {
+  let bar = document.getElementById("timerBar");
+  if (!timers.length) { if (bar) bar.remove(); clearInterval(timerTick); timerTick = 0; document.documentElement.style.setProperty("--tm-h", "0px"); return; }
+  if (!bar) { bar = h("div", { id: "timerBar", class: "timer-bar", role: "region", "aria-label": "計時器" }); document.body.append(bar); }
+  const now = Date.now();
+  let ringing = false;
+  bar.replaceChildren(...timers.map(tm => {
+    const left = (tm.end - now) / 1000, done = left <= 0;
+    if (done && !tm.rang) { tm.rang = true; saveTimers(); beep(); }
+    if (done) ringing = true;
+    return h("div", { class: "timer-item frame" + (done ? " done" : "") },
+      h("span", { class: "tm-time" }, done ? "時間到！" : fmtClock(left)),
+      h("span", { class: "tm-label" }, tm.label),
+      h("button", { class: "icon-btn", type: "button", "aria-label": done ? "關掉計時器" : "取消計時器",
+        onclick: () => { timers = timers.filter(x => x.id !== tm.id); saveTimers(); drawTimers(); } }, done ? "✓" : "✕"));
+  }));
+  // keep reminding every 6 s until a finished timer is dismissed
+  if (ringing && now - lastBeep > 6000) beep();
+  // cooking mode leaves room above its content for the bar
+  document.documentElement.style.setProperty("--tm-h", (bar.offsetHeight + 8) + "px");
+  if (!timerTick) timerTick = setInterval(drawTimers, 1000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) drawTimers(); });
+
+// a timer of its own, not tied to a step: quick presets, or any minutes / seconds, with an optional name
+function openTimerPicker() {
+  const name = h("input", { class: "inp", type: "text", maxlength: "30", "aria-label": "計時器名稱" });
+  const mm = h("input", { class: "inp", type: "number", inputmode: "numeric", min: "0", max: "999", "aria-label": "分" });
+  const ss = h("input", { class: "inp", type: "number", inputmode: "numeric", min: "0", max: "59", "aria-label": "秒" });
+  const err = h("p", { class: "err", "aria-live": "polite" });
+  const go = (sec) => { startTimer(name.value.trim() || "計時器", sec); m.close(); };
+  const presets = [1, 3, 5, 10, 15, 20, 30, 60];
+  const m = modal({ title: "計時器", en: "TIMER", narrow: true,
+    body: [
+      h("div", { class: "timer-presets" }, presets.map(n => h("button", { class: "timer-chip", type: "button", onclick: () => go(n * 60) }, n === 60 ? "1 小時" : n + " 分"))),
+      h("div", { class: "timer-custom" },
+        h("label", { class: "field" }, h("span", { class: "lbl" }, "分"), mm),
+        h("label", { class: "field" }, h("span", { class: "lbl" }, "秒"), ss)),
+      h("label", { class: "field" }, h("span", { class: "lbl" }, "名稱"), name),
+      err],
+    foot: [h("button", { class: "btn ghost", type: "button", onclick: () => closeModal() }, "取消"),
+      h("button", { class: "btn primary", type: "button", onclick: () => {
+        const sec = (parseInt(mm.value, 10) || 0) * 60 + (parseInt(ss.value, 10) || 0);
+        if (sec < 1) { err.textContent = "請輸入時間。"; return; }
+        go(sec);
+      } }, "開始計時")] });
+  // above cooking mode when opened from there
+  if (document.body.classList.contains("cooking")) { openModalEl.style.zIndex = "88"; m.close = ((c) => () => { c(); document.body.style.overflow = "hidden"; })(m.close); }
+}
+document.getElementById("topTimer").addEventListener("click", openTimerPicker);
+
+/* ---------------- cooking mode ----------------
+   Full screen, one step at a time (swipe or ◂ ▸ / arrow keys), big text, the step's timers, the ingredients one tap away,
+   and the screen kept awake (Screen Wake Lock) while it's open. */
+let cookWake = null;
+async function keepAwake(on) {
+  try {
+    if (on && "wakeLock" in navigator) { cookWake = await navigator.wakeLock.request("screen"); return true; }
+    if (!on && cookWake) { await cookWake.release(); cookWake = null; }
+  } catch (e) {}
+  return false;
+}
+function openCookMode(v) {
+  const steps = [];
+  let grp = "";
+  (v.steps || []).forEach(s => { if (isSection(s)) grp = s.section; else steps.push({ grp, text: s }); });
+  if (!steps.length) return;
+  const name = recipeLabel(v), mult = S.scale[v.id] || 1;
+  let i = 0, showIng = false;
+  const ov = h("div", { class: "cook", role: "dialog", "aria-modal": "true", "aria-label": "料理模式：" + name });
+  const awakeChip = h("span", { class: "chip" }, "螢幕保持開啟中");
+  const onKey = (e) => { if (openModalEl) return; if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1); else if (e.key === "Escape") close(); };
+  // the wake lock is dropped whenever the page is hidden; take it again on return
+  const onVis = () => { if (!document.hidden && ov.isConnected) keepAwake(true); };
+  const close = () => { keepAwake(false); document.removeEventListener("keydown", onKey); document.removeEventListener("visibilitychange", onVis); ov.remove(); document.body.style.overflow = ""; document.body.classList.remove("cooking"); };
+  const step = (d) => { const j = i + d; if (j >= 0 && j < steps.length) { i = j; draw(); } };
+  const draw = () => {
+    const st = steps[i], last = i === steps.length - 1;
+    const parts = [];
+    // step number inside its group, as on the recipe page
+    let n = 0; for (let k = 0; k <= i; k++) { if (k === 0 || steps[k].grp !== steps[k - 1].grp) n = 0; n++; }
+    const tag = (st.grp ? st.grp + " · " : "") + "步驟 " + n;
+    parts.push(
+      h("div", { class: "cook-top" },
+        h("div", { class: "cook-title" }, h("span", { class: "pixel-label" }, "COOKING"), h("b", null, name)),
+        awakeChip,
+        h("button", { class: "btn small", type: "button", onclick: openTimerPicker }, "⏱ 計時"),
+        h("button", { class: "btn small", type: "button", onclick: close }, "✕ 結束")),
+      h("div", { class: "cook-progress" },
+        h("span", { class: "cook-tag" }, tag), h("span", { class: "muted" }, (i + 1) + " / " + steps.length),
+        h("span", { class: "cook-bar", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round((i + 1) / steps.length * 100) + "%" }))),
+      h("div", { class: "cook-step", "aria-live": "polite" }, h("p", null, st.text), timerChips(st.text, name + " · " + tag, true)),
+      showIng ? h("div", { class: "cook-ings frame deep" },
+        h("div", { class: "cook-ings-head" }, h("b", null, "材料" + (mult !== 1 ? "（×" + (mult === 0.5 ? "½" : mult) + "）" : "")), v.servings ? h("span", { class: "muted" }, v.servings) : null),
+        h("ul", null, (v.ingredients || []).map(it => isSection(it) ? h("li", { class: "sec" }, it.section)
+          : h("li", null, h("span", null, it.name || ""), h("span", { class: "iamt" }, scaleAmount(it.amount, mult), it.unit ? h("small", null, it.unit) : null))))) : null,
+      h("div", { class: "cook-foot" },
+        h("button", { class: "btn", type: "button", disabled: i === 0, onclick: () => step(-1) }, "◂ 上一步"),
+        h("button", { class: "btn", type: "button", "aria-pressed": showIng ? "true" : "false", onclick: () => { showIng = !showIng; draw(); } }, showIng ? "收起材料" : "材料"),
+        last ? h("button", { class: "btn primary", type: "button", onclick: () => { close(); saveFx("COMPLETE!", name + " 完成了"); } }, "完成 ✓")
+          : h("button", { class: "btn primary", type: "button", onclick: () => step(1) }, "下一步 ▸")));
+    ov.replaceChildren(...parts.filter(Boolean));
+  };
+  let sx = 0, sy = 0;
+  ov.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  ov.addEventListener("touchend", (e) => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  document.addEventListener("keydown", onKey);
+  document.addEventListener("visibilitychange", onVis);
+  document.body.append(ov); document.body.style.overflow = "hidden"; document.body.classList.add("cooking");
+  draw();
+  keepAwake(true).then(ok => { awakeChip.textContent = ok ? "螢幕保持開啟中" : "這支手機不支援保持螢幕開啟"; awakeChip.className = "chip" + (ok ? " sage" : ""); });
+}
+function photoGrid(ids) {
   return h("div", { class: "photos" }, ids.map(id => h("button", { type: "button", "aria-label": "放大照片", onclick: () => lightbox(id) }, photoImg(id))));
 }
 function logCard(r, l) {
@@ -2307,6 +2535,25 @@ function confirmClearSamples() {
     }
     toast("範例已清除，檔案室交給你了！");
   }, true);
+}
+
+/* a one-time 範例 recipe with timed steps and groups, to try timers and cooking mode ("清除範例" removes it) */
+async function seedTimerDemo() {
+  const ing = (name, amount, unit) => ({ name, amount, unit });
+  const now = new Date().toISOString();
+  const r = { id: "rsample03", name: "檸檬磅蛋糕", category: "dessert", difficulty: 2, favorite: false, coverId: null, notes: "試用計時器和料理模式的範例。", recommendedVersionId: "vsample05", labHidden: true, createdAt: now, updatedAt: now, sample: true };
+  const v = { id: "vsample05", recipeId: "rsample03", n: 1, title: "存檔版本", date: today(), servings: "6吋1個",
+    ingredients: [{ section: "蛋糕體" }, ing("無鹽奶油", "100", "g"), ing("細砂糖", "80", "g"), ing("雞蛋", "2", "顆"), ing("低筋麵粉", "100", "g"), ing("泡打粉", "1", "小匙"), ing("檸檬皮屑", "1", "顆"),
+      { section: "檸檬糖霜" }, ing("糖粉", "60", "g"), ing("檸檬汁", "1", "大匙")],
+    steps: [{ section: "蛋糕體" }, "奶油放室溫軟化約 30 分鐘，烤箱預熱 170 度。", "奶油加糖打發 3 分鐘，到顏色變淡。", "分次加入蛋液，每次拌勻再加。", "篩入麵粉和泡打粉，加檸檬皮屑，拌到看不見粉。", "倒入模具，170 度烤 35 分鐘，竹籤插入不沾即可。", "脫模放涼 20 分鐘。",
+      { section: "檸檬糖霜" }, "糖粉加檸檬汁拌勻，靜置 1 分鐘讓它變稠。", "淋在放涼的蛋糕上，等 10 分鐘糖霜凝固。"],
+    notes: "", photos: [], createdAt: now, updatedAt: now };
+  // only if this device has no recipe with that id (e.g. one restored from a backup)
+  if (!S.recipes.has(r.id)) {
+    await idbPut("recipes", r); S.recipes.set(r.id, r);
+    await idbPut("versions", v); S.versions.set(v.id, v);
+  }
+  await setMeta("timerDemo", true);
 }
 
 /* ---------------- first-run samples ---------------- */
